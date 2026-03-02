@@ -8,6 +8,7 @@ import { scoreTask } from "../scoring/taskScorer";
 import { scoreTools } from "../scoring/toolScorer";
 import { getMemoryWriteThreshold, updateStrategy } from "../scoring/strategyUpdater";
 import { writeMemory } from "../memory/longTerm";
+import { writeLongMemory } from "../memory/memoryManager";
 import { compressMemoryIfNeeded } from "../memory/compressor";
 import { logger } from "../utils/logger";
 
@@ -16,7 +17,7 @@ export async function runAgent(task: string): Promise<unknown> {
   kernel.move("planning");
 
   const graph = await planTask(task);
-  const drift = detectDrift(task, graph);
+  const drift = await detectDrift(task, graph);
   if (drift.drifted) {
     throw new Error(`drift detected: ${drift.reasons.join(",")}`);
   }
@@ -31,17 +32,26 @@ export async function runAgent(task: string): Promise<unknown> {
 
   kernel.move("scoring");
   const score = await scoreTask(task, execution.finalOutput, valid);
-  await scoreTools(graph, score);
-  await updateStrategy(score);
+  const rolledBack = !valid;
+  await scoreTools(graph, score, execution.toolMetrics, rolledBack);
+  await updateStrategy(graph.strategy ?? "simple", score);
 
   kernel.move("memory");
   const threshold = await getMemoryWriteThreshold(0.6);
   if (valid && score >= threshold) {
+    const resultText = String(execution.finalOutput ?? "");
     await writeMemory(task, execution.finalOutput, score);
+    await writeLongMemory(task, resultText, score);
     await compressMemoryIfNeeded();
   }
 
   kernel.move("done");
-  logger.info("task finished", { valid, score, threshold });
+  logger.info("task finished", {
+    valid,
+    score,
+    threshold,
+    strategy: graph.strategy ?? "simple",
+    driftSimilarity: drift.similarity
+  });
   return execution.finalOutput;
 }

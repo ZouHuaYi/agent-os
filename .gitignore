@@ -11,6 +11,7 @@ pnpm-debug.log*
 
 # Runtime data
 storage/*.tmp
+storage/*.last.json
 
 # OS
 .DS_Store

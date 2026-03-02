@@ -5,8 +5,11 @@ export interface TaskNode {
   timeout: number;
 }
 
+export type StrategyName = "simple" | "search_then_llm";
+
 export interface TaskGraph {
   readonly nodes: readonly TaskNode[];
+  readonly strategy?: StrategyName;
 }
 
 export interface ExecutionContext {
@@ -14,10 +17,20 @@ export interface ExecutionContext {
   startAt: number;
 }
 
+export interface ToolRunMetric {
+  nodeId: string;
+  requestedTool: string;
+  tool: string;
+  success: boolean;
+  timedOut: boolean;
+  latencyMs: number;
+}
+
 export interface ExecutionResult {
   outputs: Record<string, unknown>;
   finalOutput: unknown;
   interrupted: boolean;
+  toolMetrics: ToolRunMetric[];
 }
 
 export interface ValidationResult {

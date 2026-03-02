@@ -1,32 +1,45 @@
 # Agent OS
 
-一个基于 TypeScript 的轻量级 Agent 运行时示例，包含任务规划、执行、校验、评分和记忆写入的完整闭环。
+一个基于 TypeScript 的轻量级 Agent 运行时，当前已实现稳定优先的 V2/V3/V4 演进能力：
+
+- V2: 向量语义记忆（长期记忆 + 相似案例增强 + 偏离检测）
+- V3: 工具权重进化（成功率/失败率/延迟/回滚惩罚）
+- V4: 策略竞争进化（固定策略白名单，权重竞争，不自变结构）
+
+## 设计约束
+
+- 稳定第一：执行图仅来自固定模板，不运行时自生成结构
+- 可观测：记录阶段、节点状态、工具执行指标
+- 可回滚：工具与策略状态落盘前做 `*.last.json` 快照
+- 不允许结构自变：策略和工具仅在既有白名单内调整权重
 
 ## 功能概览
 
-- 任务规划：根据任务难度和能力匹配生成执行图
-- 执行调度：按节点运行工具，支持超时控制和中断钩子
-- 结果校验：任务相关性校验 + 对齐安全校验
-- 评分反馈：任务得分、工具得分、策略阈值更新
-- 记忆管理：长时记忆写入与压缩
+- 任务规划：基于难度、能力与策略权重生成执行图
+- 语义增强：检索历史相似案例增强 LLM 输入
+- 偏离检测：结构检测 + embedding 相似度检测
+- 执行调度：按节点运行工具，支持超时与权重选优
+- 结果校验：任务相关性 + 对齐安全校验
+- 评分反馈：任务得分、工具权重进化、策略权重进化
+- 记忆管理：长时记忆写入、向量记忆写入、压缩
 
 ## 项目结构
 
 ```text
 agent-os/
-├─ index.ts                 # 入口
+├─ index.ts
 ├─ src/
-│  ├─ core/                 # 核心编排
-│  ├─ planning/             # 规划与漂移检测
-│  ├─ execution/            # 执行/状态机/调度/中断
-│  ├─ validation/           # 结果与对齐校验
-│  ├─ scoring/              # 评分与策略更新
-│  ├─ memory/               # 记忆读写与压缩
-│  ├─ tools/                # 工具抽象与注册
-│  └─ utils/                # 公共工具
-├─ storage/                 # 持久化 JSON 数据
-├─ dist/                    # 编译产物
-└─ docs/                    # 补充文档
+│  ├─ core/
+│  ├─ planning/
+│  ├─ execution/
+│  ├─ validation/
+│  ├─ scoring/
+│  ├─ memory/
+│  ├─ tools/
+│  └─ utils/
+├─ storage/
+├─ dist/
+└─ docs/
 ```
 
 ## 环境要求
@@ -38,7 +51,7 @@ agent-os/
 
 ```bash
 npm install
-npm run dev -- "Explain quantum computing"
+npm run dev -- "search quantum computing principles"
 ```
 
 生产运行：
@@ -48,27 +61,12 @@ npm run build
 npm start -- "Explain quantum computing"
 ```
 
-## 执行流程
+## 数据文件
 
-1. `runAgent(task)` 进入 `planning` 阶段并生成 `TaskGraph`
-2. 进行漂移检测，失败则中断
-3. 执行图逐节点运行工具，记录执行状态
-4. 校验输出（相关性 + 安全对齐）
-5. 按校验结果打分并更新工具统计/策略阈值
-6. 达到阈值时写入长期记忆并按需压缩
-
-## 存储文件说明
-
-- `storage/memory.json`: 任务历史、结果、得分、时间戳
-- `storage/tools.json`: 每个工具的运行次数与累计分
-- `storage/strategies.json`: 记忆写入阈值与最近得分窗口
-
-## 扩展指南
-
-1. 新增工具：继承 `BaseTool` 并在 `src/tools/registry.ts` 注册
-2. 自定义规划：修改 `src/planning/taskGraph.ts` 的节点生成逻辑
-3. 自定义中断：通过 `interruptController.addHook(...)` 注入中断条件
-4. 自定义评分：调整 `src/scoring/taskScorer.ts` 与 `src/scoring/strategyUpdater.ts`
+- `storage/memory.json`: 长时记忆
+- `storage/vectorMemory.json`: 向量记忆
+- `storage/tools.json`: 工具进化状态
+- `storage/strategies.json`: 策略进化状态 + 记忆阈值
 
 ## 文档索引
 

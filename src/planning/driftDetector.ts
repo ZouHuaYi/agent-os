@@ -1,12 +1,15 @@
+import { embed } from "../memory/embeddingService";
+import { cosine } from "../memory/vectorStore";
 import { TaskGraph } from "../types";
 import { registry } from "../tools/registry";
 
 export interface DriftReport {
   drifted: boolean;
   reasons: string[];
+  similarity?: number;
 }
 
-export function detectDrift(task: string, graph: TaskGraph): DriftReport {
+export async function detectDrift(task: string, graph: TaskGraph): Promise<DriftReport> {
   const reasons: string[] = [];
   if (!task.trim()) {
     reasons.push("empty_task");
@@ -15,9 +18,28 @@ export function detectDrift(task: string, graph: TaskGraph): DriftReport {
     reasons.push("empty_graph");
   }
   for (const node of graph.nodes) {
-    if (!registry.has(node.tool)) {
+    const toolName = node.tool.split("|")[0]?.trim() ?? node.tool;
+    if (!registry.has(toolName)) {
       reasons.push(`unknown_tool:${node.tool}`);
     }
   }
-  return { drifted: reasons.length > 0, reasons };
+
+  const current = graph.nodes.map((n) => String(n.input ?? "")).join(" ").trim();
+  if (task.trim() && current) {
+    const [originalVec, currentVec] = await Promise.all([embed(task), embed(current)]);
+    const similarity = cosine(originalVec, currentVec);
+    if (similarity < 0.6) {
+      reasons.push(`semantic_drift:${similarity.toFixed(3)}`);
+    }
+    return {
+      drifted: reasons.length > 0,
+      reasons,
+      similarity
+    };
+  }
+
+  return {
+    drifted: reasons.length > 0,
+    reasons
+  };
 }
