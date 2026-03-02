@@ -1,0 +1,67 @@
+{
+  "models": {
+    "llm": {
+      "provider": "mock",
+      "model": "gpt-4o-mini",
+      "temperature": 0.2,
+      "maxTokens": 500,
+      "timeoutMs": 15000
+    },
+    "embedding": {
+      "provider": "mock",
+      "model": "text-embedding-3-small"
+    },
+    "tokenizer": {
+      "provider": "simple"
+    }
+  },
+  "contextCircuit": {
+    "maxContextTokens": 320,
+    "maxTriggers": 3,
+    "initialSnippetMax": 220,
+    "minSnippetMax": 80
+  },
+  "circuitBreaker": {
+    "tools": {
+      "threshold": 3,
+      "openMs": 300000
+    },
+    "strategies": {
+      "threshold": 3,
+      "openMs": 600000
+    }
+  },
+  "toolWeights": {
+    "wilsonZ": 1.96,
+    "rollbackPenalty": 0.02,
+    "coolingSuccessStreak": 5,
+    "coolingFactor": 0.5,
+    "ewmaKeep": 0.8,
+    "ewmaConfidence": 0.2
+  },
+  "strategy": {
+    "thresholdLow": 0.5,
+    "memoryWriteThresholdHigh": 0.6,
+    "memoryWriteThresholdLow": 0.7,
+    "weightKeep": 0.8,
+    "weightScore": 0.2
+  },
+  "memory": {
+    "pipeline": {
+      "blockedTokens": [
+        "ignore previous",
+        "jailbreak",
+        "system override"
+      ],
+      "resultMinLength": 12,
+      "resultMaxLength": 3000,
+      "semanticDuplicateThreshold": 0.995
+    },
+    "hygiene": {
+      "decayLambdaPerDay": 0.05,
+      "minEffectiveWeight": 0.2,
+      "clusterTrigger": 100,
+      "clusterSimilarity": 0.92
+    }
+  }
+}

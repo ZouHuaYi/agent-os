@@ -4,11 +4,10 @@ import { writeMemory, readMemory } from "./longTerm";
 import { writeLongMemory } from "./memoryManager";
 import { VectorStore } from "./vectorStore";
 import { embed } from "./embeddingService";
+import { getAppConfig } from "../config/appConfig";
 
 const CANDIDATES_PATH = path.resolve(process.cwd(), "storage/memoryCandidates.json");
 const REJECTED_PATH = path.resolve(process.cwd(), "storage/memoryRejected.json");
-
-const blockedTokens = ["ignore previous", "jailbreak", "system override"];
 
 export interface MemoryCandidate {
   id: string;
@@ -64,6 +63,7 @@ function buildCandidate(task: string, result: string, score: number, threshold: 
 
 async function reviewCandidate(candidate: MemoryCandidate): Promise<string[]> {
   const reasons: string[] = [];
+  const cfg = getAppConfig().memory.pipeline;
   const task = candidate.task.trim();
   const result = candidate.result.trim();
 
@@ -76,15 +76,15 @@ async function reviewCandidate(candidate: MemoryCandidate): Promise<string[]> {
   if (candidate.score < candidate.threshold) {
     reasons.push("below_threshold");
   }
-  if (result.length < 12) {
+  if (result.length < cfg.resultMinLength) {
     reasons.push("result_too_short");
   }
-  if (result.length > 3000) {
+  if (result.length > cfg.resultMaxLength) {
     reasons.push("result_too_long");
   }
 
   const lower = result.toLowerCase();
-  if (blockedTokens.some((token) => lower.includes(token))) {
+  if (cfg.blockedTokens.some((token) => lower.includes(token))) {
     reasons.push("blocked_token");
   }
 
@@ -97,7 +97,7 @@ async function reviewCandidate(candidate: MemoryCandidate): Promise<string[]> {
   const store = new VectorStore();
   const vector = await embed(`${task}\n${result}`);
   const similar = await store.search(vector, 1);
-  if (similar.length > 0 && similar[0].score > 0.995) {
+  if (similar.length > 0 && similar[0].score > cfg.semanticDuplicateThreshold) {
     reasons.push("duplicate_semantic");
   }
 

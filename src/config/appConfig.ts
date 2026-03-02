@@ -1,0 +1,209 @@
+import path from "node:path";
+import fs from "node:fs";
+
+export interface AppConfig {
+  models: {
+    llm: {
+      provider: string;
+      model: string;
+      temperature: number;
+      maxTokens: number;
+      timeoutMs: number;
+    };
+    embedding: {
+      provider: string;
+      model: string;
+    };
+    tokenizer: {
+      provider: string;
+    };
+  };
+  contextCircuit: {
+    maxContextTokens: number;
+    maxTriggers: number;
+    initialSnippetMax: number;
+    minSnippetMax: number;
+  };
+  circuitBreaker: {
+    tools: {
+      threshold: number;
+      openMs: number;
+    };
+    strategies: {
+      threshold: number;
+      openMs: number;
+    };
+  };
+  toolWeights: {
+    wilsonZ: number;
+    rollbackPenalty: number;
+    coolingSuccessStreak: number;
+    coolingFactor: number;
+    ewmaKeep: number;
+    ewmaConfidence: number;
+  };
+  strategy: {
+    thresholdLow: number;
+    memoryWriteThresholdHigh: number;
+    memoryWriteThresholdLow: number;
+    weightKeep: number;
+    weightScore: number;
+  };
+  memory: {
+    pipeline: {
+      blockedTokens: string[];
+      resultMinLength: number;
+      resultMaxLength: number;
+      semanticDuplicateThreshold: number;
+    };
+    hygiene: {
+      decayLambdaPerDay: number;
+      minEffectiveWeight: number;
+      clusterTrigger: number;
+      clusterSimilarity: number;
+    };
+  };
+}
+
+const defaultConfig: AppConfig = {
+  models: {
+    llm: {
+      provider: "mock",
+      model: "gpt-4o-mini",
+      temperature: 0.2,
+      maxTokens: 500,
+      timeoutMs: 15000
+    },
+    embedding: {
+      provider: "mock",
+      model: "text-embedding-3-small"
+    },
+    tokenizer: {
+      provider: "simple"
+    }
+  },
+  contextCircuit: {
+    maxContextTokens: 320,
+    maxTriggers: 3,
+    initialSnippetMax: 220,
+    minSnippetMax: 80
+  },
+  circuitBreaker: {
+    tools: {
+      threshold: 3,
+      openMs: 5 * 60 * 1000
+    },
+    strategies: {
+      threshold: 3,
+      openMs: 10 * 60 * 1000
+    }
+  },
+  toolWeights: {
+    wilsonZ: 1.96,
+    rollbackPenalty: 0.02,
+    coolingSuccessStreak: 5,
+    coolingFactor: 0.5,
+    ewmaKeep: 0.8,
+    ewmaConfidence: 0.2
+  },
+  strategy: {
+    thresholdLow: 0.5,
+    memoryWriteThresholdHigh: 0.6,
+    memoryWriteThresholdLow: 0.7,
+    weightKeep: 0.8,
+    weightScore: 0.2
+  },
+  memory: {
+    pipeline: {
+      blockedTokens: ["ignore previous", "jailbreak", "system override"],
+      resultMinLength: 12,
+      resultMaxLength: 3000,
+      semanticDuplicateThreshold: 0.995
+    },
+    hygiene: {
+      decayLambdaPerDay: 0.05,
+      minEffectiveWeight: 0.2,
+      clusterTrigger: 100,
+      clusterSimilarity: 0.92
+    }
+  }
+};
+
+let cached: AppConfig | null = null;
+
+function parseFileConfig(): Partial<AppConfig> {
+  try {
+    const filePath = path.resolve(process.cwd(), "config.json");
+    const raw = fs.readFileSync(filePath, "utf8").replace(/^\uFEFF/, "");
+    return JSON.parse(raw) as Partial<AppConfig>;
+  } catch {
+    return {};
+  }
+}
+
+function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
+  return {
+    ...defaultConfig,
+    ...fileConfig,
+    models: {
+      ...defaultConfig.models,
+      ...fileConfig.models,
+      llm: {
+        ...defaultConfig.models.llm,
+        ...fileConfig.models?.llm
+      },
+      embedding: {
+        ...defaultConfig.models.embedding,
+        ...fileConfig.models?.embedding
+      },
+      tokenizer: {
+        ...defaultConfig.models.tokenizer,
+        ...fileConfig.models?.tokenizer
+      }
+    },
+    contextCircuit: {
+      ...defaultConfig.contextCircuit,
+      ...fileConfig.contextCircuit
+    },
+    circuitBreaker: {
+      tools: {
+        ...defaultConfig.circuitBreaker.tools,
+        ...fileConfig.circuitBreaker?.tools
+      },
+      strategies: {
+        ...defaultConfig.circuitBreaker.strategies,
+        ...fileConfig.circuitBreaker?.strategies
+      }
+    },
+    toolWeights: {
+      ...defaultConfig.toolWeights,
+      ...fileConfig.toolWeights
+    },
+    strategy: {
+      ...defaultConfig.strategy,
+      ...fileConfig.strategy
+    },
+    memory: {
+      pipeline: {
+        ...defaultConfig.memory.pipeline,
+        ...fileConfig.memory?.pipeline
+      },
+      hygiene: {
+        ...defaultConfig.memory.hygiene,
+        ...fileConfig.memory?.hygiene
+      }
+    }
+  };
+}
+
+export function getAppConfig(): AppConfig {
+  if (!cached) {
+    cached = mergeConfig(parseFileConfig());
+  }
+  return cached;
+}
+
+export function reloadAppConfig(): AppConfig {
+  cached = mergeConfig(parseFileConfig());
+  return cached;
+}

@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs/promises";
+import { getAppConfig } from "../config/appConfig";
 
 const BREAKER_PATH = path.resolve(process.cwd(), "storage/circuitBreakers.json");
 const BREAKER_BACKUP_PATH = path.resolve(process.cwd(), "storage/circuitBreakers.last.json");
@@ -31,10 +32,17 @@ const DEFAULT_STATE: BreakerState = {
 };
 
 function getConfig(scope: Scope): { threshold: number; openMs: number } {
+  const cfg = getAppConfig().circuitBreaker;
   if (scope === "tools") {
-    return { threshold: 3, openMs: 5 * 60 * 1000 };
+    return {
+      threshold: cfg.tools.threshold,
+      openMs: cfg.tools.openMs
+    };
   }
-  return { threshold: 3, openMs: 10 * 60 * 1000 };
+  return {
+    threshold: cfg.strategies.threshold,
+    openMs: cfg.strategies.openMs
+  };
 }
 
 async function load(): Promise<BreakerState> {

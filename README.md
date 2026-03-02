@@ -72,3 +72,21 @@ npm start -- "Explain quantum computing"
 
 - [架构说明](docs/ARCHITECTURE.md)
 - [Git 协作规范](docs/GIT_WORKFLOW.md)
+
+## 配置管理
+
+项目配置已从代码常量抽离到根目录 [config.json](config.json)。
+
+- 统一入口: [appConfig.ts](src/config/appConfig.ts)
+- 读取方式: `getAppConfig()`
+- 运行时重载: `reloadAppConfig()`
+
+当前已配置化模块：
+
+- `contextCircuit`（上下文熔断）
+- `circuitBreaker`（工具/策略熔断）
+- `toolWeights`（Wilson 防抖与冷却）
+- `strategy`（策略权重与阈值）
+- `memory.pipeline`（记忆审核规则）
+- `memory.hygiene`（衰减与聚类）
+- `models`（LLM/Embedding/Tokenizer 预留配置）

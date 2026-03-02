@@ -1,3 +1,5 @@
+import { getAppConfig } from "../config/appConfig";
+
 export interface RetrievedCase {
   score: number;
   metadata: {
@@ -16,14 +18,11 @@ interface BuildResult {
   info: ContextCircuitInfo;
 }
 
-const MAX_CONTEXT_TOKENS = 320;
-const MAX_TRIGGERS = 3;
-
 function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-function formatCases(cases: RetrievedCase[], snippetMax = 220): string {
+function formatCases(cases: RetrievedCase[], snippetMax: number): string {
   return cases
     .map((item, index) => {
       const text = String(item.metadata.result ?? "").slice(0, snippetMax);
@@ -51,17 +50,19 @@ function buildPrompt(task: string, cases: RetrievedCase[], snippetMax: number): 
 }
 
 export function buildContextWithCircuitBreaker(task: string, cases: RetrievedCase[]): BuildResult {
+  const cfg = getAppConfig().contextCircuit;
+
   let triggerCount = 0;
-  let snippetMax = 220;
+  let snippetMax = cfg.initialSnippetMax;
   let workingCases = [...cases];
   let prompt = buildPrompt(task, workingCases, snippetMax);
   let tokens = estimateTokens(prompt);
 
-  while (tokens > MAX_CONTEXT_TOKENS && triggerCount < MAX_TRIGGERS) {
+  while (tokens > cfg.maxContextTokens && triggerCount < cfg.maxTriggers) {
     triggerCount += 1;
 
-    if (snippetMax > 80) {
-      snippetMax = Math.max(80, Math.floor(snippetMax * 0.7));
+    if (snippetMax > cfg.minSnippetMax) {
+      snippetMax = Math.max(cfg.minSnippetMax, Math.floor(snippetMax * 0.7));
     } else if (workingCases.length > 1) {
       workingCases = workingCases.slice(0, workingCases.length - 1);
     }
@@ -70,8 +71,7 @@ export function buildContextWithCircuitBreaker(task: string, cases: RetrievedCas
     tokens = estimateTokens(prompt);
   }
 
-  if (tokens > MAX_CONTEXT_TOKENS) {
-    // Circuit open: hard degrade to core task only.
+  if (tokens > cfg.maxContextTokens) {
     const degradedPrompt = [
       "Layer1: Core task",
       task,

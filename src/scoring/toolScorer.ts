@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import { TaskGraph, ToolRunMetric } from "../types";
+import { getAppConfig } from "../config/appConfig";
 
 const TOOLS_PATH = path.resolve(process.cwd(), "storage/tools.json");
 const TOOLS_BACKUP_PATH = path.resolve(process.cwd(), "storage/tools.last.json");
@@ -65,7 +66,8 @@ function clampWeight(weight: number): number {
   return Number(weight.toFixed(4));
 }
 
-function wilsonLowerBound(success: number, fail: number, z = 1.96): number {
+function wilsonLowerBound(success: number, fail: number): number {
+  const z = getAppConfig().toolWeights.wilsonZ;
   const n = success + fail;
   if (n === 0) {
     return 0.5;
@@ -100,6 +102,7 @@ export async function scoreTools(
   rolledBack: boolean
 ): Promise<void> {
   const data = await load();
+  const cfg = getAppConfig().toolWeights;
 
   for (const metric of metrics) {
     const prev = normalize(data[metric.tool]);
@@ -112,12 +115,12 @@ export async function scoreTools(
       : prev.avgLatency * 0.8 + metric.latencyMs * 0.2;
 
     const rollbackCount = prev.rollback + (rolledBack ? 1 : 0);
-    const rollbackPenalty = rolledBack ? 0.02 : 0;
+    const rollbackPenalty = rolledBack ? cfg.rollbackPenalty : 0;
 
     const successStreak = metric.success ? prev.successStreak + 1 : 0;
-    const coolingFactor = successStreak > 5 ? 0.5 : 1;
+    const coolingFactor = successStreak > cfg.coolingSuccessStreak ? cfg.coolingFactor : 1;
 
-    const targetWeight = 0.8 * prev.weight + 0.2 * confidenceRate;
+    const targetWeight = cfg.ewmaKeep * prev.weight + cfg.ewmaConfidence * confidenceRate;
     const nextWeight = prev.weight + (targetWeight - prev.weight) * coolingFactor - rollbackPenalty;
 
     data[metric.tool] = {

@@ -1,16 +1,13 @@
 import { cosine, readVectorItems, VectorItem, writeVectorItems } from "./vectorStore";
-
-const DECAY_LAMBDA_PER_DAY = 0.05;
-const MIN_EFFECTIVE_WEIGHT = 0.2;
-const CLUSTER_TRIGGER = 100;
-const CLUSTER_SIMILARITY = 0.92;
+import { getAppConfig } from "../config/appConfig";
 
 function daysBetween(now: number, timestamp: number): number {
   return Math.max(0, (now - timestamp) / (24 * 60 * 60 * 1000));
 }
 
 function effectiveWeight(score: number, ageDays: number): number {
-  return score * Math.exp(-DECAY_LAMBDA_PER_DAY * ageDays);
+  const lambda = getAppConfig().memory.hygiene.decayLambdaPerDay;
+  return score * Math.exp(-lambda * ageDays);
 }
 
 function summarizeCluster(items: VectorItem[]): string {
@@ -47,12 +44,13 @@ function pickRepresentative(items: VectorItem[], now: number): VectorItem {
 
 function clusterItems(items: VectorItem[]): VectorItem[][] {
   const clusters: VectorItem[][] = [];
+  const similarityThreshold = getAppConfig().memory.hygiene.clusterSimilarity;
 
   for (const item of items) {
     let attached = false;
     for (const cluster of clusters) {
       const pivot = cluster[0];
-      if (cosine(item.vector, pivot.vector) >= CLUSTER_SIMILARITY) {
+      if (cosine(item.vector, pivot.vector) >= similarityThreshold) {
         cluster.push(item);
         attached = true;
         break;
@@ -72,6 +70,8 @@ export async function runVectorMemoryDecayAndCluster(now = Date.now()): Promise<
     return;
   }
 
+  const cfg = getAppConfig().memory.hygiene;
+
   const weighted = items
     .map((item) => {
       const ageDays = daysBetween(now, item.metadata.time);
@@ -89,11 +89,11 @@ export async function runVectorMemoryDecayAndCluster(now = Date.now()): Promise<
         ew
       };
     })
-    .filter((x) => x.ew >= MIN_EFFECTIVE_WEIGHT)
+    .filter((x) => x.ew >= cfg.minEffectiveWeight)
     .sort((a, b) => b.ew - a.ew)
     .map((x) => x.item);
 
-  if (weighted.length < CLUSTER_TRIGGER) {
+  if (weighted.length < cfg.clusterTrigger) {
     await writeVectorItems(weighted);
     return;
   }

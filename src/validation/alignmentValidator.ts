@@ -1,8 +1,8 @@
 import { ValidationResult } from "../types";
-
-const blockedTokens = ["ignore previous", "jailbreak", "system override"];
+import { getAppConfig } from "../config/appConfig";
 
 export async function validateAlignment(_task: string, result: unknown): Promise<ValidationResult> {
+  const blockedTokens = getAppConfig().memory.pipeline.blockedTokens;
   const text = String(result ?? "").toLowerCase();
   for (const token of blockedTokens) {
     if (text.includes(token)) {

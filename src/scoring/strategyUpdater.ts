@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { StrategyName } from "../types";
 import { isStrategyAvailable } from "../execution/circuitBreaker";
+import { getAppConfig } from "../config/appConfig";
 
 const STRATEGIES_PATH = path.resolve(process.cwd(), "storage/strategies.json");
 const STRATEGIES_BACKUP_PATH = path.resolve(process.cwd(), "storage/strategies.last.json");
@@ -144,12 +145,14 @@ export async function chooseStrategy(context: StrategyContext): Promise<Strategy
 
 export async function updateStrategy(strategy: StrategyName, score: number): Promise<void> {
   const state = await load();
+  const cfg = getAppConfig().strategy;
+
   const nextRecent = [...state.recentScores, score].slice(-20);
   const avg = nextRecent.reduce((sum, n) => sum + n, 0) / Math.max(nextRecent.length, 1);
-  const nextThreshold = avg < 0.5 ? 0.7 : 0.6;
+  const nextThreshold = avg < cfg.thresholdLow ? cfg.memoryWriteThresholdLow : cfg.memoryWriteThresholdHigh;
 
   const target = state.strategies[strategy];
-  const nextWeight = clampWeight(target.weight * 0.8 + score * 0.2);
+  const nextWeight = clampWeight(target.weight * cfg.weightKeep + score * cfg.weightScore);
 
   state.strategies[strategy] = {
     weight: nextWeight,
