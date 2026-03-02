@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { getAppConfig } from "../config/appConfig";
 import { getEmbeddingClient } from "../models/modelFactory";
 
 function localFallback(text: string): number[] {
@@ -7,9 +8,13 @@ function localFallback(text: string): number[] {
 }
 
 export async function embed(text: string): Promise<number[]> {
+  const provider = getAppConfig().models.embedding.provider;
   try {
     return await getEmbeddingClient().embed(text);
-  } catch {
+  } catch (error) {
+    if (provider === "openai_compatible") {
+      throw error;
+    }
     return localFallback(text);
   }
 }

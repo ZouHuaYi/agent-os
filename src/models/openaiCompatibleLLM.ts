@@ -44,7 +44,9 @@ export class OpenAICompatibleLLM implements LLM {
       });
 
       if (!response.ok) {
-        throw new Error(`llm_http_${response.status}`);
+        const body = await response.text().catch(() => "");
+        const shortBody = body.slice(0, 300);
+        throw new Error(`llm_http_${response.status}:${shortBody}`);
       }
 
       const data = await response.json() as {

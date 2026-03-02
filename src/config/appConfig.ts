@@ -5,6 +5,7 @@ interface LLMConfig {
   provider: string;
   model: string;
   baseUrl: string;
+  apiKey?: string;
   apiKeyEnv: string;
   temperature: number;
   maxTokens: number;
@@ -15,6 +16,7 @@ interface EmbeddingConfig {
   provider: string;
   model: string;
   baseUrl: string;
+  apiKey?: string;
   apiKeyEnv: string;
   timeoutMs: number;
 }
@@ -23,6 +25,7 @@ interface TokenizerConfig {
   provider: string;
   model: string;
   baseUrl: string;
+  apiKey?: string;
   apiKeyEnv: string;
   timeoutMs: number;
   charsPerToken: number;
@@ -65,6 +68,10 @@ export interface AppConfig {
     weightKeep: number;
     weightScore: number;
   };
+  validation: {
+    semanticSimilarityThreshold: number;
+    minKeywordOverlap: number;
+  };
   memory: {
     pipeline: {
       blockedTokens: string[];
@@ -84,18 +91,20 @@ export interface AppConfig {
 const defaultConfig: AppConfig = {
   models: {
     llm: {
-      provider: "mock",
+      provider: "openai_compatible",
       model: "gpt-4o-mini",
-      baseUrl: "",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "",
       apiKeyEnv: "OPENAI_API_KEY",
       temperature: 0.2,
       maxTokens: 500,
       timeoutMs: 15000
     },
     embedding: {
-      provider: "mock",
+      provider: "openai_compatible",
       model: "text-embedding-3-small",
-      baseUrl: "",
+      baseUrl: "https://api.openai.com/v1",
+      apiKey: "",
       apiKeyEnv: "OPENAI_API_KEY",
       timeoutMs: 15000
     },
@@ -103,6 +112,7 @@ const defaultConfig: AppConfig = {
       provider: "simple",
       model: "",
       baseUrl: "",
+      apiKey: "",
       apiKeyEnv: "OPENAI_API_KEY",
       timeoutMs: 5000,
       charsPerToken: 4
@@ -138,6 +148,10 @@ const defaultConfig: AppConfig = {
     memoryWriteThresholdLow: 0.7,
     weightKeep: 0.8,
     weightScore: 0.2
+  },
+  validation: {
+    semanticSimilarityThreshold: 0.2,
+    minKeywordOverlap: 0.02
   },
   memory: {
     pipeline: {
@@ -208,6 +222,10 @@ function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
     strategy: {
       ...defaultConfig.strategy,
       ...fileConfig.strategy
+    },
+    validation: {
+      ...defaultConfig.validation,
+      ...fileConfig.validation
     },
     memory: {
       pipeline: {

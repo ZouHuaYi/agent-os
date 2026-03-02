@@ -1,23 +1,23 @@
 {
   "llm": {
-    "weight": 0.6813,
-    "success": 1,
+    "weight": 0.8313,
+    "success": 31,
     "fail": 0,
-    "avgLatency": 0,
+    "avgLatency": 30790.8,
     "rollback": 0,
-    "runs": 1,
-    "totalScore": 0.9,
-    "successStreak": 1
+    "runs": 31,
+    "totalScore": 23,
+    "successStreak": 31
   },
   "search": {
-    "weight": 0.6813,
-    "success": 1,
+    "weight": 0.5648,
+    "success": 4,
     "fail": 0,
     "avgLatency": 0,
     "rollback": 0,
-    "runs": 1,
-    "totalScore": 0.9,
-    "successStreak": 1
+    "runs": 4,
+    "totalScore": 3,
+    "successStreak": 4
   },
   "codeExec": {
     "weight": 0.8,

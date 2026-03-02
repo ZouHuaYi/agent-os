@@ -4,6 +4,7 @@ import { TaskGraph, TaskNode } from "../types";
 import { retrieveRelevant } from "../memory/retriever";
 import { chooseStrategy } from "../scoring/strategyUpdater";
 import { buildContextWithCircuitBreaker } from "./contextCircuit";
+import { getAppConfig } from "../config/appConfig";
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object") {
@@ -31,17 +32,21 @@ export async function planTask(task: string): Promise<TaskGraph> {
 
   const retrieved = await retrieveRelevant(task, 3);
   const contextResult = await buildContextWithCircuitBreaker(task, retrieved);
+  const cfg = getAppConfig();
+
+  const searchTimeout = Math.max(1000, cfg.models.embedding.timeoutMs);
+  const llmTimeout = Math.max(2000, cfg.models.llm.timeoutMs);
 
   const nodes: TaskNode[] = [];
 
   // Fixed strategy templates only; no dynamic graph mutation outside this whitelist.
   if (strategy === "search_then_llm" && capability.requiredTools.includes("search")) {
-    nodes.push({ id: "search-1", tool: "search", input: task, timeout: 8000 });
+    nodes.push({ id: "search-1", tool: "search", input: task, timeout: searchTimeout });
   } else if (difficulty !== "low" && capability.requiredTools.includes("search")) {
-    nodes.push({ id: "search-1", tool: "search", input: task, timeout: 8000 });
+    nodes.push({ id: "search-1", tool: "search", input: task, timeout: searchTimeout });
   }
 
-  nodes.push({ id: "llm-1", tool: "llm", input: contextResult.prompt, timeout: 15000 });
+  nodes.push({ id: "llm-1", tool: "llm", input: contextResult.prompt, timeout: llmTimeout });
 
   return deepFreeze({
     nodes,

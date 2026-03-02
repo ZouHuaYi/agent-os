@@ -1,10 +1,29 @@
 {
-  "tools": {},
-  "strategies": {
-    "search_then_llm": {
+  "tools": {
+    "search": {
       "failStreak": 0,
       "openedCount": 0,
-      "lastFailureAt": 0,
+      "lastFailureAt": 1772439764878,
+      "openUntil": 0
+    },
+    "llm": {
+      "failStreak": 0,
+      "openedCount": 0,
+      "lastFailureAt": 1772443020857,
+      "openUntil": 0
+    }
+  },
+  "strategies": {
+    "search_then_llm": {
+      "failStreak": 3,
+      "openedCount": 3,
+      "lastFailureAt": 1772442508923,
+      "openUntil": 1772443108923
+    },
+    "simple": {
+      "failStreak": 0,
+      "openedCount": 4,
+      "lastFailureAt": 1772444165225,
       "openUntil": 0
     }
   }

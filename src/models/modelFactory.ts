@@ -21,6 +21,33 @@ function envOrUndefined(name?: string): string | undefined {
   return value && value.trim().length > 0 ? value : undefined;
 }
 
+function looksLikeApiKey(raw?: string): boolean {
+  if (!raw) {
+    return false;
+  }
+  return /^sk-[A-Za-z0-9_-]{10,}/.test(raw.trim());
+}
+
+function resolveApiKey(apiKey: string | undefined, apiKeyEnv: string): string | undefined {
+  const direct = apiKey?.trim();
+  if (direct) {
+    return direct;
+  }
+
+  const envValue = envOrUndefined(apiKeyEnv);
+  if (envValue) {
+    return envValue;
+  }
+
+  // Backward compatibility: user may place raw key in apiKeyEnv.
+  if (looksLikeApiKey(apiKeyEnv)) {
+    return apiKeyEnv.trim();
+  }
+
+  // Some OpenAI-compatible local servers do not require API key.
+  return undefined;
+}
+
 export function getLLMClient(): LLM {
   if (llmSingleton) {
     return llmSingleton;
@@ -31,7 +58,7 @@ export function getLLMClient(): LLM {
     llmSingleton = new OpenAICompatibleLLM({
       baseUrl: cfg.baseUrl,
       model: cfg.model,
-      apiKey: envOrUndefined(cfg.apiKeyEnv),
+      apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
       timeoutMs: cfg.timeoutMs
     });
     return llmSingleton;
@@ -51,7 +78,7 @@ export function getEmbeddingClient(): EmbeddingModel {
     embeddingSingleton = new OpenAICompatibleEmbedding({
       baseUrl: cfg.baseUrl,
       model: cfg.model,
-      apiKey: envOrUndefined(cfg.apiKeyEnv),
+      apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
       timeoutMs: cfg.timeoutMs
     });
     return embeddingSingleton;
@@ -71,7 +98,7 @@ export function getTokenizerClient(): Tokenizer {
     tokenizerSingleton = new OpenAICompatibleTokenizer({
       baseUrl: cfg.baseUrl,
       model: cfg.model,
-      apiKey: envOrUndefined(cfg.apiKeyEnv),
+      apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
       timeoutMs: cfg.timeoutMs
     });
     return tokenizerSingleton;

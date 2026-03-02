@@ -39,7 +39,9 @@ export class OpenAICompatibleEmbedding implements EmbeddingModel {
       });
 
       if (!response.ok) {
-        throw new Error(`embedding_http_${response.status}`);
+        const body = await response.text().catch(() => "");
+        const shortBody = body.slice(0, 300);
+        throw new Error(`embedding_http_${response.status}:${shortBody}`);
       }
 
       const data = await response.json() as {

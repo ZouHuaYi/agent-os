@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "id": "1772442507079-s17xc9",
+    "task": "低价值重复任务 3: 你好",
+    "result": "你好呀😊！有什么我可以帮到你的吗？",
+    "score": 0.4,
+    "threshold": 0.6,
+    "createdAt": 1772442507079,
+    "status": "rejected",
+    "reasons": [
+      "below_threshold"
+    ],
+    "reviewedAt": 1772442507334
+  }
+]

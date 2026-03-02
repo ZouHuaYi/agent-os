@@ -17,8 +17,11 @@ export class LLMTool extends BaseTool {
         maxTokens: cfg.maxTokens,
         timeoutMs: Math.min(options.timeout, cfg.timeoutMs)
       });
-    } catch {
-      // Safe degrade: do not break the kernel if remote LLM is unavailable.
+    } catch (error) {
+      // For real-model test phase, fail fast if remote provider is configured.
+      if (cfg.provider === "openai_compatible") {
+        throw error;
+      }
       return `LLM Response for: ${text}`;
     }
   }

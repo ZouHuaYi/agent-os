@@ -1,26 +1,26 @@
 {
   "models": {
     "llm": {
-      "provider": "mock",
-      "model": "gpt-4o-mini",
-      "baseUrl": "",
-      "apiKeyEnv": "OPENAI_API_KEY",
+      "provider": "openai_compatible",
+      "model": "my-chat",
+      "baseUrl": "http://127.0.0.1:3333/v1",
+      "apiKeyEnv": "sk-1234567890",
       "temperature": 0.2,
       "maxTokens": 500,
-      "timeoutMs": 15000
+      "timeoutMs": 60000
     },
     "embedding": {
-      "provider": "mock",
-      "model": "text-embedding-3-small",
-      "baseUrl": "",
-      "apiKeyEnv": "OPENAI_API_KEY",
+      "provider": "openai_compatible",
+      "model": "BAAI/bge-m3",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "apiKeyEnv": "sk-zdvjopnrdcrtkksagvlktuhzmhlcpoprkbupkrxvpumavnrn",
       "timeoutMs": 15000
     },
     "tokenizer": {
       "provider": "simple",
-      "model": "",
-      "baseUrl": "",
-      "apiKeyEnv": "OPENAI_API_KEY",
+      "model": "my-chat",
+      "baseUrl": "http://127.0.0.1:3333/v1",
+      "apiKeyEnv": "sk-1234567890",
       "timeoutMs": 5000,
       "charsPerToken": 4
     }
@@ -73,5 +73,9 @@
       "clusterTrigger": 100,
       "clusterSimilarity": 0.92
     }
+  },
+  "validation": {
+    "semanticSimilarityThreshold": 0.2,
+    "minKeywordOverlap": 0.02
   }
 }
