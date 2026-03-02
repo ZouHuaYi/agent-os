@@ -1,22 +1,38 @@
 import path from "node:path";
 import fs from "node:fs";
 
+interface LLMConfig {
+  provider: string;
+  model: string;
+  baseUrl: string;
+  apiKeyEnv: string;
+  temperature: number;
+  maxTokens: number;
+  timeoutMs: number;
+}
+
+interface EmbeddingConfig {
+  provider: string;
+  model: string;
+  baseUrl: string;
+  apiKeyEnv: string;
+  timeoutMs: number;
+}
+
+interface TokenizerConfig {
+  provider: string;
+  model: string;
+  baseUrl: string;
+  apiKeyEnv: string;
+  timeoutMs: number;
+  charsPerToken: number;
+}
+
 export interface AppConfig {
   models: {
-    llm: {
-      provider: string;
-      model: string;
-      temperature: number;
-      maxTokens: number;
-      timeoutMs: number;
-    };
-    embedding: {
-      provider: string;
-      model: string;
-    };
-    tokenizer: {
-      provider: string;
-    };
+    llm: LLMConfig;
+    embedding: EmbeddingConfig;
+    tokenizer: TokenizerConfig;
   };
   contextCircuit: {
     maxContextTokens: number;
@@ -70,16 +86,26 @@ const defaultConfig: AppConfig = {
     llm: {
       provider: "mock",
       model: "gpt-4o-mini",
+      baseUrl: "",
+      apiKeyEnv: "OPENAI_API_KEY",
       temperature: 0.2,
       maxTokens: 500,
       timeoutMs: 15000
     },
     embedding: {
       provider: "mock",
-      model: "text-embedding-3-small"
+      model: "text-embedding-3-small",
+      baseUrl: "",
+      apiKeyEnv: "OPENAI_API_KEY",
+      timeoutMs: 15000
     },
     tokenizer: {
-      provider: "simple"
+      provider: "simple",
+      model: "",
+      baseUrl: "",
+      apiKeyEnv: "OPENAI_API_KEY",
+      timeoutMs: 5000,
+      charsPerToken: 4
     }
   },
   contextCircuit: {

@@ -90,3 +90,41 @@ npm start -- "Explain quantum computing"
 - `memory.pipeline`（记忆审核规则）
 - `memory.hygiene`（衰减与聚类）
 - `models`（LLM/Embedding/Tokenizer 预留配置）
+
+## OpenAI-Compatible 模型配置
+
+你可以在 [config.json](config.json) 里把 `models.*.provider` 切换为 `openai_compatible`，并设置 `baseUrl`。
+
+示例：
+
+```json
+{
+  "models": {
+    "llm": {
+      "provider": "openai_compatible",
+      "model": "gpt-4o-mini",
+      "baseUrl": "https://your-openai-compatible-host/v1",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    },
+    "embedding": {
+      "provider": "openai_compatible",
+      "model": "text-embedding-3-small",
+      "baseUrl": "https://your-openai-compatible-host/v1",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    },
+    "tokenizer": {
+      "provider": "openai_compatible",
+      "model": "gpt-4o-mini",
+      "baseUrl": "https://your-openai-compatible-host/v1",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    }
+  }
+}
+```
+
+说明：
+
+- `llm` 默认调用 `POST {baseUrl}/chat/completions`
+- `embedding` 默认调用 `POST {baseUrl}/embeddings`
+- `tokenizer` 尝试调用 `POST {baseUrl}/tokenize`，若服务不支持会自动降级到本地 `simple` 估算
+- API key 从 `apiKeyEnv` 指定的环境变量读取

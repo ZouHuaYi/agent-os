@@ -1,13 +1,57 @@
 {
-  "task": "",
-  "strategy": "simple",
-  "nextNodeIndex": 0,
-  "outputs": {},
-  "lastOutput": null,
-  "toolMetrics": [],
-  "graph": {
-    "nodes": [],
-    "strategy": "simple"
+  "task": "search quantum computing",
+  "strategy": "search_then_llm",
+  "nextNodeIndex": 2,
+  "outputs": {
+    "search-1": {
+      "query": "search quantum computing",
+      "hits": [
+        "Result A",
+        "Result B"
+      ]
+    },
+    "llm-1": "LLM Response for: search quantum computing"
   },
-  "createdAt": 0
+  "lastOutput": "LLM Response for: search quantum computing",
+  "toolMetrics": [
+    {
+      "nodeId": "search-1",
+      "requestedTool": "search",
+      "tool": "search",
+      "success": true,
+      "timedOut": false,
+      "latencyMs": 0
+    },
+    {
+      "nodeId": "llm-1",
+      "requestedTool": "llm",
+      "tool": "llm",
+      "success": true,
+      "timedOut": false,
+      "latencyMs": 0
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "search-1",
+        "tool": "search",
+        "input": "search quantum computing",
+        "timeout": 8000
+      },
+      {
+        "id": "llm-1",
+        "tool": "llm",
+        "input": "search quantum computing",
+        "timeout": 15000
+      }
+    ],
+    "strategy": "search_then_llm",
+    "contextCircuit": {
+      "triggerCount": 0,
+      "degraded": false,
+      "estimatedTokens": 6
+    }
+  },
+  "createdAt": 1772438381387
 }

@@ -1,4 +1,5 @@
 import { getAppConfig } from "../config/appConfig";
+import { getTokenizerClient } from "../models/modelFactory";
 
 export interface RetrievedCase {
   score: number;
@@ -18,8 +19,12 @@ interface BuildResult {
   info: ContextCircuitInfo;
 }
 
-function estimateTokens(text: string): number {
-  return Math.ceil(text.length / 4);
+async function estimateTokens(text: string): Promise<number> {
+  try {
+    return await getTokenizerClient().countTokens(text);
+  } catch {
+    return Math.ceil(text.length / 4);
+  }
 }
 
 function formatCases(cases: RetrievedCase[], snippetMax: number): string {
@@ -49,14 +54,14 @@ function buildPrompt(task: string, cases: RetrievedCase[], snippetMax: number): 
   ].join("\n");
 }
 
-export function buildContextWithCircuitBreaker(task: string, cases: RetrievedCase[]): BuildResult {
+export async function buildContextWithCircuitBreaker(task: string, cases: RetrievedCase[]): Promise<BuildResult> {
   const cfg = getAppConfig().contextCircuit;
 
   let triggerCount = 0;
   let snippetMax = cfg.initialSnippetMax;
   let workingCases = [...cases];
   let prompt = buildPrompt(task, workingCases, snippetMax);
-  let tokens = estimateTokens(prompt);
+  let tokens = await estimateTokens(prompt);
 
   while (tokens > cfg.maxContextTokens && triggerCount < cfg.maxTriggers) {
     triggerCount += 1;
@@ -68,7 +73,7 @@ export function buildContextWithCircuitBreaker(task: string, cases: RetrievedCas
     }
 
     prompt = buildPrompt(task, workingCases, snippetMax);
-    tokens = estimateTokens(prompt);
+    tokens = await estimateTokens(prompt);
   }
 
   if (tokens > cfg.maxContextTokens) {
@@ -85,7 +90,7 @@ export function buildContextWithCircuitBreaker(task: string, cases: RetrievedCas
       info: {
         triggerCount: triggerCount + 1,
         degraded: true,
-        estimatedTokens: estimateTokens(degradedPrompt)
+        estimatedTokens: await estimateTokens(degradedPrompt)
       }
     };
   }

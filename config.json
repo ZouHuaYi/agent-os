@@ -3,16 +3,26 @@
     "llm": {
       "provider": "mock",
       "model": "gpt-4o-mini",
+      "baseUrl": "",
+      "apiKeyEnv": "OPENAI_API_KEY",
       "temperature": 0.2,
       "maxTokens": 500,
       "timeoutMs": 15000
     },
     "embedding": {
       "provider": "mock",
-      "model": "text-embedding-3-small"
+      "model": "text-embedding-3-small",
+      "baseUrl": "",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "timeoutMs": 15000
     },
     "tokenizer": {
-      "provider": "simple"
+      "provider": "simple",
+      "model": "",
+      "baseUrl": "",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "timeoutMs": 5000,
+      "charsPerToken": 4
     }
   },
   "contextCircuit": {

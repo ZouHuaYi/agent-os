@@ -1,4 +1,11 @@
 {
   "tools": {},
-  "strategies": {}
+  "strategies": {
+    "search_then_llm": {
+      "failStreak": 0,
+      "openedCount": 0,
+      "lastFailureAt": 0,
+      "openUntil": 0
+    }
+  }
 }

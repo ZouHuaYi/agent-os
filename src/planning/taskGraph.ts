@@ -30,7 +30,7 @@ export async function planTask(task: string): Promise<TaskGraph> {
   });
 
   const retrieved = await retrieveRelevant(task, 3);
-  const contextResult = buildContextWithCircuitBreaker(task, retrieved);
+  const contextResult = await buildContextWithCircuitBreaker(task, retrieved);
 
   const nodes: TaskNode[] = [];
 

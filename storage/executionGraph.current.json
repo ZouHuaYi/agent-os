@@ -1,8 +1,26 @@
 {
-  "task": "",
+  "task": "search quantum computing",
   "graph": {
-    "nodes": [],
-    "strategy": "simple"
+    "nodes": [
+      {
+        "id": "search-1",
+        "tool": "search",
+        "input": "search quantum computing",
+        "timeout": 8000
+      },
+      {
+        "id": "llm-1",
+        "tool": "llm",
+        "input": "search quantum computing",
+        "timeout": 15000
+      }
+    ],
+    "strategy": "search_then_llm",
+    "contextCircuit": {
+      "triggerCount": 0,
+      "degraded": false,
+      "estimatedTokens": 6
+    }
   },
-  "createdAt": 0
+  "createdAt": 1772438381383
 }
