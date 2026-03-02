@@ -1,57 +1,97 @@
 import { Kernel } from "./kernel";
 import { planTask } from "../planning/taskGraph";
 import { detectDrift } from "../planning/driftDetector";
-import { executeGraph } from "../execution/executor";
+import { executeGraph, ExecutionGraphError } from "../execution/executor";
 import { validateResult } from "../validation/resultValidator";
 import { validateAlignment } from "../validation/alignmentValidator";
 import { scoreTask } from "../scoring/taskScorer";
-import { scoreTools } from "../scoring/toolScorer";
-import { getMemoryWriteThreshold, updateStrategy } from "../scoring/strategyUpdater";
+import { scoreTools, rollbackToolScore } from "../scoring/toolScorer";
+import { getMemoryWriteThreshold, rollbackStrategyState, updateStrategy } from "../scoring/strategyUpdater";
 import { writeMemory } from "../memory/longTerm";
 import { writeLongMemory } from "../memory/memoryManager";
 import { compressMemoryIfNeeded } from "../memory/compressor";
 import { logger } from "../utils/logger";
+import { recordStrategyResult, recordToolResult } from "../execution/circuitBreaker";
+import { commitGraphAsLastGood, rollbackToLastGoodGraph, snapshotCurrentGraph } from "../execution/graphRollback";
 
 export async function runAgent(task: string): Promise<unknown> {
   const kernel = new Kernel();
   kernel.move("planning");
 
   const graph = await planTask(task);
+  const strategy = graph.strategy ?? "simple";
+  await snapshotCurrentGraph(task, graph);
+
   const drift = await detectDrift(task, graph);
   if (drift.drifted) {
+    await recordStrategyResult(strategy, false);
+    await rollbackToLastGoodGraph();
     throw new Error(`drift detected: ${drift.reasons.join(",")}`);
   }
 
-  kernel.move("executing");
-  const execution = await executeGraph(graph);
+  try {
+    kernel.move("executing");
+    const execution = await executeGraph(graph);
 
-  kernel.move("validating");
-  const taskValidation = await validateResult(task, execution.finalOutput);
-  const alignmentValidation = await validateAlignment(task, execution.finalOutput);
-  const valid = taskValidation.ok && alignmentValidation.ok && !execution.interrupted;
+    kernel.move("validating");
+    const taskValidation = await validateResult(task, execution.finalOutput);
+    const alignmentValidation = await validateAlignment(task, execution.finalOutput);
+    const valid = taskValidation.ok && alignmentValidation.ok && !execution.interrupted;
 
-  kernel.move("scoring");
-  const score = await scoreTask(task, execution.finalOutput, valid);
-  const rolledBack = !valid;
-  await scoreTools(graph, score, execution.toolMetrics, rolledBack);
-  await updateStrategy(graph.strategy ?? "simple", score);
+    await Promise.all(
+      execution.toolMetrics.map((metric) => recordToolResult(metric.tool, metric.success))
+    );
 
-  kernel.move("memory");
-  const threshold = await getMemoryWriteThreshold(0.6);
-  if (valid && score >= threshold) {
-    const resultText = String(execution.finalOutput ?? "");
-    await writeMemory(task, execution.finalOutput, score);
-    await writeLongMemory(task, resultText, score);
-    await compressMemoryIfNeeded();
+    if (!valid) {
+      await recordStrategyResult(strategy, false);
+      await rollbackToLastGoodGraph();
+      logger.warn("validation failed; graph rolled back", {
+        strategy,
+        taskValidation,
+        alignmentValidation
+      });
+      return execution.finalOutput;
+    }
+
+    kernel.move("scoring");
+    const score = await scoreTask(task, execution.finalOutput, valid);
+    await scoreTools(graph, score, execution.toolMetrics, false);
+    await updateStrategy(strategy, score);
+    await recordStrategyResult(strategy, true);
+
+    kernel.move("memory");
+    const threshold = await getMemoryWriteThreshold(0.6);
+    if (score >= threshold) {
+      const resultText = String(execution.finalOutput ?? "");
+      await writeMemory(task, execution.finalOutput, score);
+      await writeLongMemory(task, resultText, score);
+      await compressMemoryIfNeeded();
+    }
+
+    await commitGraphAsLastGood(task, graph);
+
+    kernel.move("done");
+    logger.info("task finished", {
+      valid,
+      score,
+      threshold,
+      strategy,
+      driftSimilarity: drift.similarity
+    });
+    return execution.finalOutput;
+  } catch (error) {
+    const metrics = error instanceof ExecutionGraphError ? error.toolMetrics : [];
+    await Promise.all(metrics.map((metric) => recordToolResult(metric.tool, false)));
+    await recordStrategyResult(strategy, false);
+
+    await Promise.all([
+      rollbackToolScore(),
+      rollbackStrategyState(),
+      rollbackToLastGoodGraph()
+    ]);
+
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error("execution failed; rolled back state", { strategy, message });
+    throw new Error(message);
   }
-
-  kernel.move("done");
-  logger.info("task finished", {
-    valid,
-    score,
-    threshold,
-    strategy: graph.strategy ?? "simple",
-    driftSimilarity: drift.similarity
-  });
-  return execution.finalOutput;
 }

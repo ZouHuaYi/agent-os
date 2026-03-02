@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import { StrategyName } from "../types";
+import { isStrategyAvailable } from "../execution/circuitBreaker";
 
 const STRATEGIES_PATH = path.resolve(process.cwd(), "storage/strategies.json");
 const STRATEGIES_BACKUP_PATH = path.resolve(process.cwd(), "storage/strategies.last.json");
@@ -46,7 +47,6 @@ function clampWeight(weight: number): number {
 function normalize(raw: unknown): StrategyState {
   const value = raw as Partial<StrategyState> & Record<string, unknown>;
 
-  // Backward compatibility with old format (only threshold + recentScores).
   if (value && !value.strategies) {
     return {
       ...DEFAULT_STATE,
@@ -118,19 +118,28 @@ export async function rollbackStrategyState(): Promise<boolean> {
 
 export async function chooseStrategy(context: StrategyContext): Promise<StrategyName> {
   const state = await load();
-
-  // Fixed strategy whitelist; no runtime strategy creation.
-  const candidates: StrategyName[] = [];
+  const baseCandidates: StrategyName[] = [];
   const needsSearch = context.requiredTools.includes("search");
 
   if (needsSearch) {
-    candidates.push("search_then_llm");
+    baseCandidates.push("search_then_llm");
   } else {
-    candidates.push("simple", "search_then_llm");
+    baseCandidates.push("simple", "search_then_llm");
   }
 
-  candidates.sort((a, b) => state.strategies[b].weight - state.strategies[a].weight);
-  return candidates[0];
+  const availability = await Promise.all(
+    baseCandidates.map(async (name) => ({
+      name,
+      available: await isStrategyAvailable(name),
+      weight: state.strategies[name].weight
+    }))
+  );
+
+  const availableCandidates = availability.filter((x) => x.available);
+  const source = availableCandidates.length > 0 ? availableCandidates : availability;
+
+  source.sort((a, b) => b.weight - a.weight);
+  return source[0].name;
 }
 
 export async function updateStrategy(strategy: StrategyName, score: number): Promise<void> {

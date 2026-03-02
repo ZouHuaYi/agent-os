@@ -5,6 +5,20 @@ import { TaskGraph, ExecutionResult, ToolRunMetric } from "../types";
 import { interruptController } from "./interrupt";
 import { logger } from "../utils/logger";
 
+export class ExecutionGraphError extends Error {
+  readonly toolMetrics: ToolRunMetric[];
+  readonly outputs: Record<string, unknown>;
+  readonly lastOutput: unknown;
+
+  constructor(message: string, toolMetrics: ToolRunMetric[], outputs: Record<string, unknown>, lastOutput: unknown) {
+    super(message);
+    this.name = "ExecutionGraphError";
+    this.toolMetrics = toolMetrics;
+    this.outputs = outputs;
+    this.lastOutput = lastOutput;
+  }
+}
+
 export async function executeGraph(graph: TaskGraph): Promise<ExecutionResult> {
   const sm = new ExecutionStateMachine();
   const outputs: Record<string, unknown> = {};
@@ -25,11 +39,26 @@ export async function executeGraph(graph: TaskGraph): Promise<ExecutionResult> {
       .map((x) => x.trim())
       .filter((x) => x.length > 0);
 
-    const chosenName = await chooseTool(candidates);
-    const tool = registry.get(chosenName);
+    let chosenName: string;
+    try {
+      chosenName = await chooseTool(candidates);
+    } catch (error) {
+      const metric: ToolRunMetric = {
+        nodeId: node.id,
+        requestedTool: node.tool,
+        tool: candidates[0] ?? node.tool,
+        success: false,
+        timedOut: false,
+        latencyMs: 0
+      };
+      metrics.push(metric);
+      throw new ExecutionGraphError(`node ${node.id} failed during selection: ${String(error)}`, metrics, outputs, lastOutput);
+    }
 
+    const tool = registry.get(chosenName);
     sm.start(node.id);
     const startedAt = Date.now();
+
     try {
       const output = await scheduleToolRun(tool, node.input, node.timeout);
       const latencyMs = Date.now() - startedAt;
@@ -56,7 +85,7 @@ export async function executeGraph(graph: TaskGraph): Promise<ExecutionResult> {
         timedOut: timeout,
         latencyMs
       });
-      throw new Error(`node ${node.id} failed: ${String(error)}`);
+      throw new ExecutionGraphError(`node ${node.id} failed: ${String(error)}`, metrics, outputs, lastOutput);
     }
   }
 
