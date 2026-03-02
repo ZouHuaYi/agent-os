@@ -1,12 +1,13 @@
 {
   "llm": {
-    "weight": 0.86,
-    "success": 1,
+    "weight": 0.8,
+    "success": 0,
     "fail": 0,
     "avgLatency": 0,
     "rollback": 0,
-    "runs": 1,
-    "totalScore": 0.9
+    "runs": 0,
+    "totalScore": 0,
+    "successStreak": 0
   },
   "search": {
     "weight": 0.8,
@@ -15,7 +16,8 @@
     "avgLatency": 0,
     "rollback": 0,
     "runs": 0,
-    "totalScore": 0
+    "totalScore": 0,
+    "successStreak": 0
   },
   "codeExec": {
     "weight": 0.8,
@@ -24,6 +26,7 @@
     "avgLatency": 0,
     "rollback": 0,
     "runs": 0,
-    "totalScore": 0
+    "totalScore": 0,
+    "successStreak": 0
   }
 }

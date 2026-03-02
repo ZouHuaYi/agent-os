@@ -3,6 +3,7 @@ import { matchCapability } from "./capability";
 import { TaskGraph, TaskNode } from "../types";
 import { retrieveRelevant } from "../memory/retriever";
 import { chooseStrategy } from "../scoring/strategyUpdater";
+import { buildContextWithCircuitBreaker } from "./contextCircuit";
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === "object") {
@@ -13,21 +14,6 @@ function deepFreeze<T>(value: T): T {
     }
   }
   return value;
-}
-
-function buildEnhancedPrompt(task: string, retrieved: Awaited<ReturnType<typeof retrieveRelevant>>): string {
-  if (retrieved.length === 0) {
-    return task;
-  }
-
-  const cases = retrieved
-    .map((item, index) => {
-      const text = String(item.metadata.result ?? "").slice(0, 220);
-      return `Case${index + 1}(sim=${item.score.toFixed(3)}): ${text}`;
-    })
-    .join("\n");
-
-  return `${task}\n\nRelevant historical cases:\n${cases}`;
 }
 
 export async function planTask(task: string): Promise<TaskGraph> {
@@ -44,7 +30,7 @@ export async function planTask(task: string): Promise<TaskGraph> {
   });
 
   const retrieved = await retrieveRelevant(task, 3);
-  const llmInput = buildEnhancedPrompt(task, retrieved);
+  const contextResult = buildContextWithCircuitBreaker(task, retrieved);
 
   const nodes: TaskNode[] = [];
 
@@ -55,10 +41,11 @@ export async function planTask(task: string): Promise<TaskGraph> {
     nodes.push({ id: "search-1", tool: "search", input: task, timeout: 8000 });
   }
 
-  nodes.push({ id: "llm-1", tool: "llm", input: llmInput, timeout: 15000 });
+  nodes.push({ id: "llm-1", tool: "llm", input: contextResult.prompt, timeout: 15000 });
 
   return deepFreeze({
     nodes,
-    strategy
+    strategy,
+    contextCircuit: contextResult.info
   });
 }

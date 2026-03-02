@@ -10,6 +10,11 @@ export type StrategyName = "simple" | "search_then_llm";
 export interface TaskGraph {
   readonly nodes: readonly TaskNode[];
   readonly strategy?: StrategyName;
+  readonly contextCircuit?: {
+    triggerCount: number;
+    degraded: boolean;
+    estimatedTokens: number;
+  };
 }
 
 export interface ExecutionContext {

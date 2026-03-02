@@ -12,6 +12,8 @@ import { logger } from "../utils/logger";
 import { recordStrategyResult, recordToolResult } from "../execution/circuitBreaker";
 import { commitGraphAsLastGood, rollbackToLastGoodGraph, snapshotCurrentGraph } from "../execution/graphRollback";
 import { processMemoryCandidate } from "../memory/memoryPipeline";
+import { initExecutionState, loadLastSafePoint, rollbackExecutionStateToSafePoint } from "../execution/stateCheckpoint";
+import { runVectorMemoryDecayAndCluster } from "../memory/hygiene";
 
 export async function runAgent(task: string): Promise<unknown> {
   const kernel = new Kernel();
@@ -20,6 +22,7 @@ export async function runAgent(task: string): Promise<unknown> {
   const graph = await planTask(task);
   const strategy = graph.strategy ?? "simple";
   await snapshotCurrentGraph(task, graph);
+  await initExecutionState(task, strategy, graph);
 
   const drift = await detectDrift(task, graph);
   if (drift.drifted) {
@@ -30,7 +33,36 @@ export async function runAgent(task: string): Promise<unknown> {
 
   try {
     kernel.move("executing");
-    const execution = await executeGraph(graph);
+    let execution;
+
+    try {
+      execution = await executeGraph(graph, { task, strategy });
+    } catch (error) {
+      if (!(error instanceof ExecutionGraphError)) {
+        throw error;
+      }
+
+      const safePoint = await loadLastSafePoint(task, strategy);
+      if (!safePoint || safePoint.nextNodeIndex >= graph.nodes.length) {
+        throw error;
+      }
+
+      await rollbackExecutionStateToSafePoint();
+      logger.warn("recovering execution from safe point", {
+        strategy,
+        nextNodeIndex: safePoint.nextNodeIndex,
+        recoveredMetrics: safePoint.toolMetrics.length
+      });
+
+      execution = await executeGraph(graph, {
+        task,
+        strategy,
+        startIndex: safePoint.nextNodeIndex,
+        initialOutputs: safePoint.outputs,
+        initialLastOutput: safePoint.lastOutput,
+        initialMetrics: safePoint.toolMetrics
+      });
+    }
 
     kernel.move("validating");
     const taskValidation = await validateResult(task, execution.finalOutput);
@@ -65,6 +97,7 @@ export async function runAgent(task: string): Promise<unknown> {
 
     if (memoryDecision.accepted) {
       await compressMemoryIfNeeded();
+      await runVectorMemoryDecayAndCluster();
     } else {
       logger.warn("memory candidate rejected", {
         candidateId: memoryDecision.candidateId,
@@ -81,7 +114,8 @@ export async function runAgent(task: string): Promise<unknown> {
       threshold,
       strategy,
       driftSimilarity: drift.similarity,
-      memoryAccepted: memoryDecision.accepted
+      memoryAccepted: memoryDecision.accepted,
+      contextCircuit: graph.contextCircuit
     });
     return execution.finalOutput;
   } catch (error) {
@@ -92,7 +126,8 @@ export async function runAgent(task: string): Promise<unknown> {
     await Promise.all([
       rollbackToolScore(),
       rollbackStrategyState(),
-      rollbackToLastGoodGraph()
+      rollbackToLastGoodGraph(),
+      rollbackExecutionStateToSafePoint()
     ]);
 
     const message = error instanceof Error ? error.message : String(error);

@@ -13,6 +13,7 @@ interface ToolStats {
   rollback: number;
   runs: number;
   totalScore: number;
+  successStreak: number;
 }
 
 type ToolStatsMap = Record<string, ToolStats>;
@@ -25,7 +26,8 @@ function normalize(stats?: Partial<ToolStats>): ToolStats {
     avgLatency: stats?.avgLatency ?? 0,
     rollback: stats?.rollback ?? 0,
     runs: stats?.runs ?? 0,
-    totalScore: stats?.totalScore ?? 0
+    totalScore: stats?.totalScore ?? 0,
+    successStreak: stats?.successStreak ?? 0
   };
 }
 
@@ -63,6 +65,19 @@ function clampWeight(weight: number): number {
   return Number(weight.toFixed(4));
 }
 
+function wilsonLowerBound(success: number, fail: number, z = 1.96): number {
+  const n = success + fail;
+  if (n === 0) {
+    return 0.5;
+  }
+  const p = success / n;
+  const z2 = z * z;
+  const denominator = 1 + z2 / n;
+  const center = p + z2 / (2 * n);
+  const margin = z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n);
+  return Math.max(0, (center - margin) / denominator);
+}
+
 export async function getToolWeight(tool: string): Promise<number> {
   const data = await load();
   return data[tool]?.weight ?? 0.8;
@@ -90,8 +105,7 @@ export async function scoreTools(
     const prev = normalize(data[metric.tool]);
     const success = prev.success + (metric.success ? 1 : 0);
     const fail = prev.fail + (metric.success ? 0 : 1);
-    const total = Math.max(1, success + fail);
-    const rate = success / total;
+    const confidenceRate = wilsonLowerBound(success, fail);
 
     const nextLatency = prev.avgLatency === 0
       ? metric.latencyMs
@@ -100,18 +114,24 @@ export async function scoreTools(
     const rollbackCount = prev.rollback + (rolledBack ? 1 : 0);
     const rollbackPenalty = rolledBack ? 0.02 : 0;
 
+    const successStreak = metric.success ? prev.successStreak + 1 : 0;
+    const coolingFactor = successStreak > 5 ? 0.5 : 1;
+
+    const targetWeight = 0.8 * prev.weight + 0.2 * confidenceRate;
+    const nextWeight = prev.weight + (targetWeight - prev.weight) * coolingFactor - rollbackPenalty;
+
     data[metric.tool] = {
-      weight: clampWeight(0.7 * prev.weight + 0.3 * rate - rollbackPenalty),
+      weight: clampWeight(nextWeight),
       success,
       fail,
       avgLatency: Number(nextLatency.toFixed(2)),
       rollback: rollbackCount,
       runs: prev.runs + 1,
-      totalScore: Number((prev.totalScore + score).toFixed(4))
+      totalScore: Number((prev.totalScore + score).toFixed(4)),
+      successStreak
     };
   }
 
-  // Ensure tools in graph exist in stats even if not executed due to interrupt/failure.
   for (const node of graph.nodes) {
     const names = node.tool.split("|").map((x) => x.trim()).filter(Boolean);
     for (const name of names) {

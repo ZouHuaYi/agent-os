@@ -12,6 +12,9 @@ export interface VectorItem {
     result: string;
     score: number;
     time: number;
+    effectiveWeight?: number;
+    clusterSize?: number;
+    summary?: string;
   };
 }
 
@@ -19,7 +22,7 @@ export interface VectorSearchItem extends VectorItem {
   score: number;
 }
 
-async function readStore(): Promise<VectorItem[]> {
+export async function readVectorItems(): Promise<VectorItem[]> {
   try {
     const raw = await fs.readFile(VECTOR_PATH, "utf8");
     const parsed = JSON.parse(raw);
@@ -29,7 +32,7 @@ async function readStore(): Promise<VectorItem[]> {
   }
 }
 
-async function writeStore(items: VectorItem[]): Promise<void> {
+export async function writeVectorItems(items: VectorItem[]): Promise<void> {
   try {
     const previous = await fs.readFile(VECTOR_PATH, "utf8");
     await fs.writeFile(VECTOR_BACKUP_PATH, previous, "utf8");
@@ -41,13 +44,13 @@ async function writeStore(items: VectorItem[]): Promise<void> {
 
 export class VectorStore {
   async add(item: VectorItem): Promise<void> {
-    const data = await readStore();
+    const data = await readVectorItems();
     data.push(item);
-    await writeStore(data);
+    await writeVectorItems(data);
   }
 
   async search(query: number[], topK = 3): Promise<VectorSearchItem[]> {
-    const data = await readStore();
+    const data = await readVectorItems();
     return data
       .map((d) => ({ ...d, score: cosine(query, d.vector) }))
       .sort((a, b) => b.score - a.score)

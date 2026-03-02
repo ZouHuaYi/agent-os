@@ -1,14 +1,12 @@
 {
   "memoryWriteThreshold": 0.6,
-  "recentScores": [
-    0.8999999999999999
-  ],
+  "recentScores": [],
   "strategies": {
     "simple": {
-      "weight": 0.74,
-      "runs": 1,
-      "totalScore": 0.9,
-      "lastScore": 0.9
+      "weight": 0.7,
+      "runs": 0,
+      "totalScore": 0,
+      "lastScore": 0
     },
     "search_then_llm": {
       "weight": 0.6,
