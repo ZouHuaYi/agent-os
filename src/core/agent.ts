@@ -7,12 +7,11 @@ import { validateAlignment } from "../validation/alignmentValidator";
 import { scoreTask } from "../scoring/taskScorer";
 import { scoreTools, rollbackToolScore } from "../scoring/toolScorer";
 import { getMemoryWriteThreshold, rollbackStrategyState, updateStrategy } from "../scoring/strategyUpdater";
-import { writeMemory } from "../memory/longTerm";
-import { writeLongMemory } from "../memory/memoryManager";
 import { compressMemoryIfNeeded } from "../memory/compressor";
 import { logger } from "../utils/logger";
 import { recordStrategyResult, recordToolResult } from "../execution/circuitBreaker";
 import { commitGraphAsLastGood, rollbackToLastGoodGraph, snapshotCurrentGraph } from "../execution/graphRollback";
+import { processMemoryCandidate } from "../memory/memoryPipeline";
 
 export async function runAgent(task: string): Promise<unknown> {
   const kernel = new Kernel();
@@ -61,11 +60,16 @@ export async function runAgent(task: string): Promise<unknown> {
 
     kernel.move("memory");
     const threshold = await getMemoryWriteThreshold(0.6);
-    if (score >= threshold) {
-      const resultText = String(execution.finalOutput ?? "");
-      await writeMemory(task, execution.finalOutput, score);
-      await writeLongMemory(task, resultText, score);
+    const resultText = String(execution.finalOutput ?? "");
+    const memoryDecision = await processMemoryCandidate(task, resultText, score, threshold);
+
+    if (memoryDecision.accepted) {
       await compressMemoryIfNeeded();
+    } else {
+      logger.warn("memory candidate rejected", {
+        candidateId: memoryDecision.candidateId,
+        reasons: memoryDecision.reasons
+      });
     }
 
     await commitGraphAsLastGood(task, graph);
@@ -76,7 +80,8 @@ export async function runAgent(task: string): Promise<unknown> {
       score,
       threshold,
       strategy,
-      driftSimilarity: drift.similarity
+      driftSimilarity: drift.similarity,
+      memoryAccepted: memoryDecision.accepted
     });
     return execution.finalOutput;
   } catch (error) {
