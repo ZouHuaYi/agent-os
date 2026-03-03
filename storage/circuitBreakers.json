@@ -21,9 +21,9 @@
       "openUntil": 1772443108923
     },
     "simple": {
-      "failStreak": 0,
+      "failStreak": 2,
       "openedCount": 4,
-      "lastFailureAt": 1772444165225,
+      "lastFailureAt": 1772515354965,
       "openUntil": 0
     }
   }

@@ -1,7 +1,7 @@
 import { embed } from "../memory/embeddingService";
 import { cosine } from "../memory/vectorStore";
 import { TaskGraph } from "../types";
-import { registry } from "../tools/registry";
+import { skillRegistry } from "../skills/bootstrap";
 
 export interface DriftReport {
   drifted: boolean;
@@ -19,7 +19,7 @@ export async function detectDrift(task: string, graph: TaskGraph): Promise<Drift
   }
   for (const node of graph.nodes) {
     const toolName = node.tool.split("|")[0]?.trim() ?? node.tool;
-    if (!registry.has(toolName)) {
+    if (!skillRegistry.has(toolName)) {
       reasons.push(`unknown_tool:${node.tool}`);
     }
   }

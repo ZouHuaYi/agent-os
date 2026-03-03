@@ -1,0 +1,30 @@
+{
+  "llm": {
+    "totalCalls": 2,
+    "successCalls": 2,
+    "totalScore": 1.4000000000000001,
+    "totalCost": 2,
+    "recentWindow": [
+      1772446104343,
+      1772515135043
+    ]
+  },
+  "echo-json": {
+    "totalCalls": 1,
+    "successCalls": 1,
+    "totalScore": 0,
+    "totalCost": 1.1,
+    "recentWindow": [
+      1772514789871
+    ]
+  },
+  "sum-numbers": {
+    "totalCalls": 1,
+    "successCalls": 1,
+    "totalScore": 0,
+    "totalCost": 1.2,
+    "recentWindow": [
+      1772514789934
+    ]
+  }
+}

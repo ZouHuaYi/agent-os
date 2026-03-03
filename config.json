@@ -77,5 +77,44 @@
   "validation": {
     "semanticSimilarityThreshold": 0.2,
     "minKeywordOverlap": 0.02
+  },
+  "skills": {
+    "selectionPolicy": {
+      "tau": 0.5,
+      "costWeight": 0.3,
+      "fatigueWeight": 0.2
+    },
+    "permissions": {
+      "defaultAllow": true,
+      "allowlist": [],
+      "denylist": []
+    },
+    "budget": {
+      "taskBudget": 50,
+      "maxSingleCallCost": 10
+    },
+    "exposurePolicy": {
+      "maxVisible": 3,
+      "stageBased": true,
+      "embeddingFilter": true,
+      "allowEscalation": true,
+      "semanticTopK": 5,
+      "escalationStep": 2
+    },
+    "clawhub": {
+      "enabled": true,
+      "rootDir": "skills_clawhub",
+      "allowedEnv": [
+        "TAVILY_API_KEY",
+        "OPENAI_API_KEY"
+      ],
+      "scriptTimeoutMs": 15000,
+      "allowedScriptExtensions": [
+        ".js",
+        ".mjs",
+        ".py",
+        ".sh"
+      ]
+    }
   }
 }

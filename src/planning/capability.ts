@@ -1,4 +1,4 @@
-import { registry } from "../tools/registry";
+import { skillRegistry } from "../skills/bootstrap";
 
 export interface CapabilityMatch {
   requiredTools: string[];
@@ -13,6 +13,6 @@ export function matchCapability(task: string): CapabilityMatch {
   if (/run|execute|code/i.test(task)) {
     requiredTools.push("codeExec");
   }
-  const missingTools = requiredTools.filter((tool) => !registry.has(tool));
+  const missingTools = requiredTools.filter((tool) => !skillRegistry.has(tool));
   return { requiredTools, missingTools };
 }

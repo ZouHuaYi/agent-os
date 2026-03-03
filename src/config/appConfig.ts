@@ -86,6 +86,37 @@ export interface AppConfig {
       clusterSimilarity: number;
     };
   };
+  skills: {
+    selectionPolicy: {
+      tau: number;
+      costWeight: number;
+      fatigueWeight: number;
+    };
+    exposurePolicy: {
+      maxVisible: number;
+      stageBased: boolean;
+      embeddingFilter: boolean;
+      allowEscalation: boolean;
+      semanticTopK: number;
+      escalationStep: number;
+    };
+    permissions: {
+      defaultAllow: boolean;
+      allowlist: string[];
+      denylist: string[];
+    };
+    budget: {
+      taskBudget: number;
+      maxSingleCallCost: number;
+    };
+    clawhub: {
+      enabled: boolean;
+      rootDir: string;
+      allowedEnv: string[];
+      scriptTimeoutMs: number;
+      allowedScriptExtensions: string[];
+    };
+  };
 }
 
 const defaultConfig: AppConfig = {
@@ -166,6 +197,37 @@ const defaultConfig: AppConfig = {
       clusterTrigger: 100,
       clusterSimilarity: 0.92
     }
+  },
+  skills: {
+    selectionPolicy: {
+      tau: 0.5,
+      costWeight: 0.3,
+      fatigueWeight: 0.2
+    },
+    exposurePolicy: {
+      maxVisible: 3,
+      stageBased: true,
+      embeddingFilter: true,
+      allowEscalation: true,
+      semanticTopK: 5,
+      escalationStep: 2
+    },
+    permissions: {
+      defaultAllow: true,
+      allowlist: [],
+      denylist: []
+    },
+    budget: {
+      taskBudget: 50,
+      maxSingleCallCost: 10
+    },
+    clawhub: {
+      enabled: true,
+      rootDir: "skills_clawhub",
+      allowedEnv: ["TAVILY_API_KEY", "OPENAI_API_KEY"],
+      scriptTimeoutMs: 15000,
+      allowedScriptExtensions: [".js", ".mjs", ".py", ".sh"]
+    }
   }
 };
 
@@ -235,6 +297,28 @@ function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
       hygiene: {
         ...defaultConfig.memory.hygiene,
         ...fileConfig.memory?.hygiene
+      }
+    },
+    skills: {
+      selectionPolicy: {
+        ...defaultConfig.skills.selectionPolicy,
+        ...fileConfig.skills?.selectionPolicy
+      },
+      exposurePolicy: {
+        ...defaultConfig.skills.exposurePolicy,
+        ...fileConfig.skills?.exposurePolicy
+      },
+      permissions: {
+        ...defaultConfig.skills.permissions,
+        ...fileConfig.skills?.permissions
+      },
+      budget: {
+        ...defaultConfig.skills.budget,
+        ...fileConfig.skills?.budget
+      },
+      clawhub: {
+        ...defaultConfig.skills.clawhub,
+        ...fileConfig.skills?.clawhub
       }
     }
   };

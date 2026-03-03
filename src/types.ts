@@ -29,6 +29,7 @@ export interface ToolRunMetric {
   success: boolean;
   timedOut: boolean;
   latencyMs: number;
+  cost: number;
 }
 
 export interface ExecutionResult {
