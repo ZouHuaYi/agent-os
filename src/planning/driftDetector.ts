@@ -2,6 +2,7 @@ import { embed } from "../memory/embeddingService";
 import { cosine } from "../memory/vectorStore";
 import { TaskGraph } from "../types";
 import { skillRegistry } from "../skills/bootstrap";
+import { getAppConfig } from "../config/appConfig";
 
 export interface DriftReport {
   drifted: boolean;
@@ -10,6 +11,7 @@ export interface DriftReport {
 }
 
 export async function detectDrift(task: string, graph: TaskGraph): Promise<DriftReport> {
+  const driftCfg = getAppConfig().drift;
   const reasons: string[] = [];
   if (!task.trim()) {
     reasons.push("empty_task");
@@ -28,7 +30,7 @@ export async function detectDrift(task: string, graph: TaskGraph): Promise<Drift
   if (task.trim() && current) {
     const [originalVec, currentVec] = await Promise.all([embed(task), embed(current)]);
     const similarity = cosine(originalVec, currentVec);
-    if (similarity < 0.6) {
+    if (similarity < driftCfg.semanticThreshold) {
       reasons.push(`semantic_drift:${similarity.toFixed(3)}`);
     }
     return {

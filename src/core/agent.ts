@@ -14,6 +14,7 @@ import { commitGraphAsLastGood, rollbackToLastGoodGraph, snapshotCurrentGraph } 
 import { processMemoryCandidate } from "../memory/memoryPipeline";
 import { initExecutionState, loadLastSafePoint, rollbackExecutionStateToSafePoint } from "../execution/stateCheckpoint";
 import { runVectorMemoryDecayAndCluster } from "../memory/hygiene";
+import { getAppConfig } from "../config/appConfig";
 
 export async function runAgent(task: string): Promise<unknown> {
   const kernel = new Kernel();
@@ -26,9 +27,22 @@ export async function runAgent(task: string): Promise<unknown> {
 
   const drift = await detectDrift(task, graph);
   if (drift.drifted) {
-    await recordStrategyResult(strategy, false);
-    await rollbackToLastGoodGraph();
-    throw new Error(`drift detected: ${drift.reasons.join(",")}`);
+    const driftCfg = getAppConfig().drift;
+    const onlySemanticDrift = drift.reasons.every((reason) => reason.startsWith("semantic_drift:"));
+    const semanticScore = drift.similarity ?? 0;
+    const tolerableSemanticDrift = onlySemanticDrift && semanticScore >= driftCfg.tolerableSemanticThreshold;
+
+    if (tolerableSemanticDrift) {
+      logger.warn("semantic drift tolerated; execution continues", {
+        similarity: semanticScore,
+        reasons: drift.reasons,
+        taskPreview: task.slice(0, 120)
+      });
+    } else {
+      await recordStrategyResult(strategy, false);
+      await rollbackToLastGoodGraph();
+      throw new Error(`drift detected: ${drift.reasons.join(",")}`);
+    }
   }
 
   try {

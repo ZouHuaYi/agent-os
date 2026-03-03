@@ -7,9 +7,9 @@
       "openUntil": 0
     },
     "llm": {
-      "failStreak": 0,
+      "failStreak": 2,
       "openedCount": 0,
-      "lastFailureAt": 1772443020857,
+      "lastFailureAt": 1772535642481,
       "openUntil": 0
     }
   },
@@ -23,7 +23,7 @@
     "simple": {
       "failStreak": 2,
       "openedCount": 4,
-      "lastFailureAt": 1772515354965,
+      "lastFailureAt": 1772535642484,
       "openUntil": 0
     }
   }

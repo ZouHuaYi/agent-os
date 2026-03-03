@@ -1,12 +1,16 @@
 {
   "llm": {
-    "totalCalls": 2,
-    "successCalls": 2,
-    "totalScore": 1.4000000000000001,
-    "totalCost": 2,
+    "totalCalls": 6,
+    "successCalls": 6,
+    "totalScore": 3.5000000000000004,
+    "totalCost": 6,
     "recentWindow": [
       1772446104343,
-      1772515135043
+      1772515135043,
+      1772523633513,
+      1772523672408,
+      1772524298025,
+      1772532253812
     ]
   },
   "echo-json": {

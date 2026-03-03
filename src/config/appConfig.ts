@@ -72,6 +72,10 @@ export interface AppConfig {
     semanticSimilarityThreshold: number;
     minKeywordOverlap: number;
   };
+  drift: {
+    semanticThreshold: number;
+    tolerableSemanticThreshold: number;
+  };
   memory: {
     pipeline: {
       blockedTokens: string[];
@@ -184,6 +188,10 @@ const defaultConfig: AppConfig = {
     semanticSimilarityThreshold: 0.2,
     minKeywordOverlap: 0.02
   },
+  drift: {
+    semanticThreshold: 0.6,
+    tolerableSemanticThreshold: 0.5
+  },
   memory: {
     pipeline: {
       blockedTokens: ["ignore previous", "jailbreak", "system override"],
@@ -288,6 +296,10 @@ function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
     validation: {
       ...defaultConfig.validation,
       ...fileConfig.validation
+    },
+    drift: {
+      ...defaultConfig.drift,
+      ...fileConfig.drift
     },
     memory: {
       pipeline: {

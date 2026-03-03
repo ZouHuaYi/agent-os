@@ -116,5 +116,9 @@
         ".sh"
       ]
     }
+  },
+  "drift": {
+    "semanticThreshold": 0.6,
+    "tolerableSemanticThreshold": 0.5
   }
 }
