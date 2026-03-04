@@ -1,0 +1,25 @@
+{
+  "name": "agent-os",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js",
+    "dev": "tsx index.ts",
+    "health": "tsx scripts/health_check.ts",
+    "test:unit": "tsx --test tests/**/*.test.ts",
+    "test:skills": "tsx scripts/skills_mcp_regression_test.ts",
+    "test": "npm run test:unit && npm run test:skills"
+  },
+  "dependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "better-sqlite3": "^12.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

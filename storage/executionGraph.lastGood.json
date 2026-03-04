@@ -1,0 +1,20 @@
+{
+  "task": "你是什么模型",
+  "graph": {
+    "nodes": [
+      {
+        "id": "llm-1",
+        "tool": "llm",
+        "input": "Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.469): 我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 1. 信息查询与知识科普\n\nCase2(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye\nCase3(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye",
+        "timeout": 60000
+      }
+    ],
+    "strategy": "simple",
+    "contextCircuit": {
+      "triggerCount": 0,
+      "degraded": false,
+      "estimatedTokens": 213
+    }
+  },
+  "createdAt": 1772595201095
+}
