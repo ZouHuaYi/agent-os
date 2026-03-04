@@ -1,8 +1,9 @@
 import path from "node:path";
-import fs from "node:fs/promises";
 import { StrategyName } from "../types";
 import { isStrategyAvailable } from "../execution/circuitBreaker";
 import { getAppConfig } from "../config/appConfig";
+import { loadVersionedData, saveVersionedData } from "../storage/versionedStore";
+import { getStorageAdapter } from "../storage/adapter";
 
 const STRATEGIES_PATH = path.resolve(process.cwd(), "storage/strategies.json");
 const STRATEGIES_BACKUP_PATH = path.resolve(process.cwd(), "storage/strategies.last.json");
@@ -33,6 +34,14 @@ const DEFAULT_STATE: StrategyState = {
     simple: { weight: 0.7, runs: 0, totalScore: 0, lastScore: 0 },
     search_then_llm: { weight: 0.6, runs: 0, totalScore: 0, lastScore: 0 }
   }
+};
+
+const STRATEGY_SPEC = {
+  path: STRATEGIES_PATH,
+  backupPath: STRATEGIES_BACKUP_PATH,
+  schema: "agentos.strategies",
+  version: 1,
+  defaultData: DEFAULT_STATE
 };
 
 function clampWeight(weight: number): number {
@@ -89,28 +98,17 @@ function normalize(raw: unknown): StrategyState {
 }
 
 async function load(): Promise<StrategyState> {
-  try {
-    const raw = await fs.readFile(STRATEGIES_PATH, "utf8");
-    return normalize(JSON.parse(raw));
-  } catch {
-    return DEFAULT_STATE;
-  }
+  return loadVersionedData(STRATEGY_SPEC);
 }
 
 async function save(state: StrategyState): Promise<void> {
-  try {
-    const previous = await fs.readFile(STRATEGIES_PATH, "utf8");
-    await fs.writeFile(STRATEGIES_BACKUP_PATH, previous, "utf8");
-  } catch {
-    // ignore first-write backup errors
-  }
-  await fs.writeFile(STRATEGIES_PATH, JSON.stringify(state, null, 2), "utf8");
+  await saveVersionedData(STRATEGY_SPEC, state);
 }
 
 export async function rollbackStrategyState(): Promise<boolean> {
+  const adapter = getStorageAdapter();
   try {
-    const backup = await fs.readFile(STRATEGIES_BACKUP_PATH, "utf8");
-    await fs.writeFile(STRATEGIES_PATH, backup, "utf8");
+    await adapter.copyText(STRATEGIES_BACKUP_PATH, STRATEGIES_PATH);
     return true;
   } catch {
     return false;

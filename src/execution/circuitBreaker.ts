@@ -1,6 +1,7 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 import { getAppConfig } from "../config/appConfig";
+import { loadVersionedData, saveVersionedData } from "../storage/versionedStore";
 
 const BREAKER_PATH = path.resolve(process.cwd(), "storage/circuitBreakers.json");
 const BREAKER_BACKUP_PATH = path.resolve(process.cwd(), "storage/circuitBreakers.last.json");
@@ -31,6 +32,14 @@ const DEFAULT_STATE: BreakerState = {
   strategies: {}
 };
 
+const BREAKER_SPEC = {
+  path: BREAKER_PATH,
+  backupPath: BREAKER_BACKUP_PATH,
+  schema: "agentos.circuit_breakers",
+  version: 1,
+  defaultData: DEFAULT_STATE
+};
+
 function getConfig(scope: Scope): { threshold: number; openMs: number } {
   const cfg = getAppConfig().circuitBreaker;
   if (scope === "tools") {
@@ -46,26 +55,11 @@ function getConfig(scope: Scope): { threshold: number; openMs: number } {
 }
 
 async function load(): Promise<BreakerState> {
-  try {
-    const raw = await fs.readFile(BREAKER_PATH, "utf8");
-    const parsed = JSON.parse(raw) as Partial<BreakerState>;
-    return {
-      tools: parsed.tools ?? {},
-      strategies: parsed.strategies ?? {}
-    };
-  } catch {
-    return DEFAULT_STATE;
-  }
+  return loadVersionedData(BREAKER_SPEC);
 }
 
 async function save(state: BreakerState): Promise<void> {
-  try {
-    const previous = await fs.readFile(BREAKER_PATH, "utf8");
-    await fs.writeFile(BREAKER_BACKUP_PATH, previous, "utf8");
-  } catch {
-    // ignore first-write backup failures
-  }
-  await fs.writeFile(BREAKER_PATH, JSON.stringify(state, null, 2), "utf8");
+  await saveVersionedData(BREAKER_SPEC, state);
 }
 
 function getEntry(state: BreakerState, scope: Scope, name: string): BreakerEntry {

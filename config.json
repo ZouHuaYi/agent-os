@@ -1,7 +1,11 @@
 {
+  "storage": {
+    "provider": "sqlite",
+    "sqlitePath": "storage/agentos.db"
+  },
   "models": {
     "llm": {
-      "provider": "openai_compatible",
+      "provider": "local",
       "model": "my-chat",
       "baseUrl": "http://127.0.0.1:3333/v1",
       "apiKeyEnv": "sk-1234567890",
@@ -85,8 +89,12 @@
       "fatigueWeight": 0.2
     },
     "permissions": {
-      "defaultAllow": true,
-      "allowlist": [],
+      "defaultAllow": false,
+      "allowlist": [
+        "llm",
+        "search",
+        "codeExec"
+      ],
       "denylist": []
     },
     "budget": {

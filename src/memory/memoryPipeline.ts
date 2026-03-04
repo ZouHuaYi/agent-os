@@ -1,10 +1,10 @@
 import path from "node:path";
-import fs from "node:fs/promises";
 import { writeMemory, readMemory } from "./longTerm";
 import { writeLongMemory } from "./memoryManager";
 import { VectorStore } from "./vectorStore";
 import { embed } from "./embeddingService";
 import { getAppConfig } from "../config/appConfig";
+import { loadVersionedData, saveVersionedData } from "../storage/versionedStore";
 
 const CANDIDATES_PATH = path.resolve(process.cwd(), "storage/memoryCandidates.json");
 const REJECTED_PATH = path.resolve(process.cwd(), "storage/memoryRejected.json");
@@ -27,19 +27,38 @@ export interface MemoryDecision {
   reasons: string[];
 }
 
+const CANDIDATES_SPEC = {
+  path: CANDIDATES_PATH,
+  schema: "agentos.memory_candidates",
+  version: 1,
+  defaultData: [] as MemoryCandidate[]
+};
+
+const REJECTED_SPEC = {
+  path: REJECTED_PATH,
+  schema: "agentos.memory_rejected",
+  version: 1,
+  defaultData: [] as MemoryCandidate[]
+};
+
 async function readJsonArray<T>(filePath: string): Promise<T[]> {
-  try {
-    const raw = await fs.readFile(filePath, "utf8");
-    const clean = raw.replace(/^\uFEFF/, "");
-    const parsed = JSON.parse(clean);
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
-  } catch {
-    return [];
+  if (filePath === CANDIDATES_PATH) {
+    return loadVersionedData(CANDIDATES_SPEC) as Promise<T[]>;
   }
+  if (filePath === REJECTED_PATH) {
+    return loadVersionedData(REJECTED_SPEC) as Promise<T[]>;
+  }
+  return [];
 }
 
 async function writeJsonArray<T>(filePath: string, items: T[]): Promise<void> {
-  await fs.writeFile(filePath, JSON.stringify(items, null, 2), "utf8");
+  if (filePath === CANDIDATES_PATH) {
+    await saveVersionedData(CANDIDATES_SPEC, items as MemoryCandidate[]);
+    return;
+  }
+  if (filePath === REJECTED_PATH) {
+    await saveVersionedData(REJECTED_SPEC, items as MemoryCandidate[]);
+  }
 }
 
 async function appendJsonItem<T>(filePath: string, item: T): Promise<void> {
@@ -86,6 +105,12 @@ async function reviewCandidate(candidate: MemoryCandidate): Promise<string[]> {
   const lower = result.toLowerCase();
   if (cfg.blockedTokens.some((token) => lower.includes(token))) {
     reasons.push("blocked_token");
+  }
+  if (cfg.recursivePatterns.some((token) => result.includes(token))) {
+    reasons.push("recursive_summary_pattern");
+  }
+  if (task.length > 0 && result.includes(task) && result.length / Math.max(task.length, 1) > 40) {
+    reasons.push("low_novelty_high_echo");
   }
 
   const memory = await readMemory();

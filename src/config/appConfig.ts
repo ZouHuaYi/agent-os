@@ -5,20 +5,30 @@ interface LLMConfig {
   provider: string;
   model: string;
   baseUrl: string;
+  backupModel?: string;
+  backupBaseUrl?: string;
   apiKey?: string;
   apiKeyEnv: string;
   temperature: number;
   maxTokens: number;
   timeoutMs: number;
+  maxRetries: number;
+  retryBaseDelayMs: number;
+  maxConcurrency: number;
 }
 
 interface EmbeddingConfig {
   provider: string;
   model: string;
   baseUrl: string;
+  backupModel?: string;
+  backupBaseUrl?: string;
   apiKey?: string;
   apiKeyEnv: string;
   timeoutMs: number;
+  maxRetries: number;
+  retryBaseDelayMs: number;
+  maxConcurrency: number;
 }
 
 interface TokenizerConfig {
@@ -32,6 +42,10 @@ interface TokenizerConfig {
 }
 
 export interface AppConfig {
+  storage: {
+    provider: "file" | "sqlite";
+    sqlitePath: string;
+  };
   models: {
     llm: LLMConfig;
     embedding: EmbeddingConfig;
@@ -82,6 +96,8 @@ export interface AppConfig {
       resultMinLength: number;
       resultMaxLength: number;
       semanticDuplicateThreshold: number;
+      ttlDays: number;
+      recursivePatterns: string[];
     };
     hygiene: {
       decayLambdaPerDay: number;
@@ -124,6 +140,10 @@ export interface AppConfig {
 }
 
 const defaultConfig: AppConfig = {
+  storage: {
+    provider: "sqlite",
+    sqlitePath: "storage/agentos.db"
+  },
   models: {
     llm: {
       provider: "openai_compatible",
@@ -133,7 +153,10 @@ const defaultConfig: AppConfig = {
       apiKeyEnv: "OPENAI_API_KEY",
       temperature: 0.2,
       maxTokens: 500,
-      timeoutMs: 15000
+      timeoutMs: 15000,
+      maxRetries: 2,
+      retryBaseDelayMs: 250,
+      maxConcurrency: 6
     },
     embedding: {
       provider: "openai_compatible",
@@ -141,7 +164,10 @@ const defaultConfig: AppConfig = {
       baseUrl: "https://api.openai.com/v1",
       apiKey: "",
       apiKeyEnv: "OPENAI_API_KEY",
-      timeoutMs: 15000
+      timeoutMs: 15000,
+      maxRetries: 2,
+      retryBaseDelayMs: 200,
+      maxConcurrency: 8
     },
     tokenizer: {
       provider: "simple",
@@ -197,7 +223,9 @@ const defaultConfig: AppConfig = {
       blockedTokens: ["ignore previous", "jailbreak", "system override"],
       resultMinLength: 12,
       resultMaxLength: 3000,
-      semanticDuplicateThreshold: 0.995
+      semanticDuplicateThreshold: 0.995,
+      ttlDays: 30,
+      recursivePatterns: ["Layer3: Historical summary", "Case1(sim=", "Case2(sim=", "Case3(sim="]
     },
     hygiene: {
       decayLambdaPerDay: 0.05,
@@ -221,8 +249,8 @@ const defaultConfig: AppConfig = {
       escalationStep: 2
     },
     permissions: {
-      defaultAllow: true,
-      allowlist: [],
+      defaultAllow: false,
+      allowlist: ["llm", "search", "codeExec"],
       denylist: []
     },
     budget: {
@@ -255,6 +283,10 @@ function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
   return {
     ...defaultConfig,
     ...fileConfig,
+    storage: {
+      ...defaultConfig.storage,
+      ...fileConfig.storage
+    },
     models: {
       ...defaultConfig.models,
       ...fileConfig.models,
@@ -336,14 +368,31 @@ function mergeConfig(fileConfig: Partial<AppConfig>): AppConfig {
   };
 }
 
+function applyEnvOverrides(config: AppConfig): AppConfig {
+  const providerEnv = process.env.AGENT_OS_STORAGE_PROVIDER?.trim().toLowerCase();
+  const sqlitePathEnv = process.env.AGENT_OS_SQLITE_PATH?.trim();
+
+  const provider = providerEnv === "sqlite" || providerEnv === "file"
+    ? providerEnv
+    : config.storage.provider;
+
+  return {
+    ...config,
+    storage: {
+      provider,
+      sqlitePath: sqlitePathEnv && sqlitePathEnv.length > 0 ? sqlitePathEnv : config.storage.sqlitePath
+    }
+  };
+}
+
 export function getAppConfig(): AppConfig {
   if (!cached) {
-    cached = mergeConfig(parseFileConfig());
+    cached = applyEnvOverrides(mergeConfig(parseFileConfig()));
   }
   return cached;
 }
 
 export function reloadAppConfig(): AppConfig {
-  cached = mergeConfig(parseFileConfig());
+  cached = applyEnvOverrides(mergeConfig(parseFileConfig()));
   return cached;
 }

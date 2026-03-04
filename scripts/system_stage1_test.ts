@@ -14,7 +14,7 @@ type Json = Record<string, unknown>;
 async function readJson(file: string): Promise<Json | Json[] | null> {
   try {
     const raw = await fs.readFile(path.resolve(storageDir, file), "utf8");
-    return JSON.parse(raw);
+    return JSON.parse(raw) as Json | Json[];
   } catch {
     return null;
   }

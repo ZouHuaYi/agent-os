@@ -38,6 +38,22 @@ export async function planTask(task: string): Promise<TaskGraph> {
   const llmTimeout = Math.max(2000, cfg.models.llm.timeoutMs);
 
   const nodes: TaskNode[] = [];
+  const isSystemEnvQuery = /系统|环境|参数|环境变量|os|cpu|内存|platform|hostname/i.test(task);
+
+  // For environment/system diagnostics, prefer direct execution tool and skip placeholder search/llm synthesis.
+  if (isSystemEnvQuery && capability.requiredTools.includes("codeExec")) {
+    nodes.push({
+      id: "codeexec-1",
+      tool: "codeExec",
+      input: { mode: "system_env", query: task },
+      timeout: Math.max(2000, llmTimeout)
+    });
+    return deepFreeze({
+      nodes,
+      strategy: "simple",
+      contextCircuit: contextResult.info
+    });
+  }
 
   // Fixed strategy templates only; no dynamic graph mutation outside this whitelist.
   if (strategy === "search_then_llm" && capability.requiredTools.includes("search")) {

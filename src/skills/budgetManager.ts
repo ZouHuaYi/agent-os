@@ -1,3 +1,5 @@
+import { AppError } from "../errors/appError";
+
 export interface SkillBudgetPolicy {
   taskBudget: number;
   maxSingleCallCost: number;
@@ -10,12 +12,12 @@ export class SkillBudgetManager {
 
   ensureAllowed(taskId: string, estimatedCost: number): void {
     if (estimatedCost > this.policy.maxSingleCallCost) {
-      throw new Error(`Skill call exceeds maxSingleCallCost: ${estimatedCost.toFixed(2)}`);
+      throw new AppError("BUDGET_EXCEEDED", `Skill call exceeds maxSingleCallCost: ${estimatedCost.toFixed(2)}`);
     }
 
     const spent = this.taskSpent.get(taskId) ?? 0;
     if (spent + estimatedCost > this.policy.taskBudget) {
-      throw new Error(`Skill budget exceeded for task ${taskId}`);
+      throw new AppError("BUDGET_EXCEEDED", `Skill budget exceeded for task ${taskId}`);
     }
   }
 

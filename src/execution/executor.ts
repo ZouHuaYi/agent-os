@@ -12,6 +12,7 @@ import {
 import { SkillExecutionError } from "../skills/manager";
 import { SkillExposurePolicy, SkillSelectionPolicy } from "../skills/types";
 import { embed } from "../memory/embeddingService";
+import { incrementCounter, recordLatency } from "../observability/metrics";
 
 export interface ExecuteGraphOptions {
   task: string;
@@ -141,6 +142,8 @@ export async function executeGraph(graph: TaskGraph, options: ExecuteGraphOption
           cost: result.cost
         };
         metrics.push(metric);
+        void incrementCounter("tool_run_total", { tool: skillId, outcome: "success" });
+        void recordLatency("tool_run_latency_ms", latencyMs, { tool: skillId });
 
         logger.info("skill exposure", {
           nodeId: node.id,
@@ -179,6 +182,8 @@ export async function executeGraph(graph: TaskGraph, options: ExecuteGraphOption
           latencyMs,
           cost: 0
         });
+        void incrementCounter("tool_run_total", { tool: skillId, outcome: "error", timeout });
+        void recordLatency("tool_run_latency_ms", latencyMs, { tool: skillId, outcome: "error" });
 
         throw new ExecutionGraphError(`node ${node.id} failed: ${String(error)}`, metrics, outputs, lastOutput);
       }

@@ -10,6 +10,27 @@ export interface DriftReport {
   similarity?: number;
 }
 
+function inputToSemanticText(input: unknown): string {
+  if (typeof input === "string") {
+    return input;
+  }
+  if (typeof input === "number" || typeof input === "boolean") {
+    return String(input);
+  }
+  if (input && typeof input === "object") {
+    const value = input as Record<string, unknown>;
+    if (typeof value.query === "string" && value.query.trim()) {
+      return value.query;
+    }
+    try {
+      return JSON.stringify(input);
+    } catch {
+      return String(input);
+    }
+  }
+  return String(input ?? "");
+}
+
 export async function detectDrift(task: string, graph: TaskGraph): Promise<DriftReport> {
   const driftCfg = getAppConfig().drift;
   const reasons: string[] = [];
@@ -26,7 +47,7 @@ export async function detectDrift(task: string, graph: TaskGraph): Promise<Drift
     }
   }
 
-  const current = graph.nodes.map((n) => String(n.input ?? "")).join(" ").trim();
+  const current = graph.nodes.map((n) => inputToSemanticText(n.input)).join(" ").trim();
   if (task.trim() && current) {
     const [originalVec, currentVec] = await Promise.all([embed(task), embed(current)]);
     const similarity = cosine(originalVec, currentVec);

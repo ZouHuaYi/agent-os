@@ -1,34 +1,49 @@
 {
-  "llm": {
-    "totalCalls": 6,
-    "successCalls": 6,
-    "totalScore": 3.5000000000000004,
-    "totalCost": 6,
-    "recentWindow": [
-      1772446104343,
-      1772515135043,
-      1772523633513,
-      1772523672408,
-      1772524298025,
-      1772532253812
-    ]
-  },
-  "echo-json": {
-    "totalCalls": 1,
-    "successCalls": 1,
-    "totalScore": 0,
-    "totalCost": 1.1,
-    "recentWindow": [
-      1772514789871
-    ]
-  },
-  "sum-numbers": {
-    "totalCalls": 1,
-    "successCalls": 1,
-    "totalScore": 0,
-    "totalCost": 1.2,
-    "recentWindow": [
-      1772514789934
-    ]
+  "schema": "agentos.skill_stats",
+  "version": 1,
+  "updatedAt": 1772594902974,
+  "data": {
+    "llm": {
+      "totalCalls": 16,
+      "successCalls": 16,
+      "totalScore": 13.5,
+      "totalCost": 16,
+      "recentWindow": [
+        1772446104343,
+        1772515135043,
+        1772523633513,
+        1772523672408,
+        1772524298025,
+        1772532253812,
+        1772590802262,
+        1772591185633,
+        1772591787107,
+        1772592335293,
+        1772592481388,
+        1772593210917,
+        1772593256571,
+        1772594089423,
+        1772594143772,
+        1772594902691
+      ]
+    },
+    "echo-json": {
+      "totalCalls": 1,
+      "successCalls": 1,
+      "totalScore": 0,
+      "totalCost": 1.1,
+      "recentWindow": [
+        1772514789871
+      ]
+    },
+    "sum-numbers": {
+      "totalCalls": 1,
+      "successCalls": 1,
+      "totalScore": 0,
+      "totalCost": 1.2,
+      "recentWindow": [
+        1772514789934
+      ]
+    }
   }
 }

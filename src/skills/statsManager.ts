@@ -1,6 +1,7 @@
 import path from "node:path";
-import fs from "node:fs/promises";
 import { SkillStats } from "./types";
+import { loadVersionedData, saveVersionedData } from "../storage/versionedStore";
+import { getStorageAdapter } from "../storage/adapter";
 
 const SKILLS_PATH = path.resolve(process.cwd(), "storage/skills.json");
 const SKILLS_BACKUP_PATH = path.resolve(process.cwd(), "storage/skills.last.json");
@@ -8,6 +9,14 @@ const SKILLS_BACKUP_PATH = path.resolve(process.cwd(), "storage/skills.last.json
 const WINDOW_SIZE = 20;
 
 type SkillStatsMap = Record<string, SkillStats>;
+
+const SKILL_STATS_SPEC = {
+  path: SKILLS_PATH,
+  backupPath: SKILLS_BACKUP_PATH,
+  schema: "agentos.skill_stats",
+  version: 1,
+  defaultData: {} as Record<string, Partial<SkillStats>>
+};
 
 function normalize(stats?: Partial<SkillStats>): SkillStats {
   return {
@@ -29,14 +38,9 @@ export class SkillStatsManager {
     if (this.loaded) {
       return;
     }
-    try {
-      const raw = await fs.readFile(SKILLS_PATH, "utf8");
-      const parsed = JSON.parse(raw) as Record<string, Partial<SkillStats>>;
-      for (const [skillId, stat] of Object.entries(parsed)) {
-        this.stats.set(skillId, normalize(stat));
-      }
-    } catch {
-      this.stats = new Map();
+    const parsed = await loadVersionedData(SKILL_STATS_SPEC);
+    for (const [skillId, stat] of Object.entries(parsed)) {
+      this.stats.set(skillId, normalize(stat));
     }
     this.loaded = true;
   }
@@ -48,14 +52,7 @@ export class SkillStatsManager {
       out[skillId] = stat;
     }
 
-    try {
-      const previous = await fs.readFile(SKILLS_PATH, "utf8");
-      await fs.writeFile(SKILLS_BACKUP_PATH, previous, "utf8");
-    } catch {
-      // ignore first-write backup errors
-    }
-
-    await fs.writeFile(SKILLS_PATH, JSON.stringify(out, null, 2), "utf8");
+    await saveVersionedData(SKILL_STATS_SPEC, out);
   }
 
   private async ensureSkill(skillId: string): Promise<SkillStats> {
@@ -100,9 +97,9 @@ export class SkillStatsManager {
   }
 
   async rollback(): Promise<boolean> {
+    const adapter = getStorageAdapter();
     try {
-      const backup = await fs.readFile(SKILLS_BACKUP_PATH, "utf8");
-      await fs.writeFile(SKILLS_PATH, backup, "utf8");
+      await adapter.copyText(SKILLS_BACKUP_PATH, SKILLS_PATH);
       this.loaded = false;
       this.stats = new Map();
       return true;

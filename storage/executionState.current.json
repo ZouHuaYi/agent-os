@@ -1,11 +1,11 @@
 {
-  "task": "你有那些skills",
+  "task": "你是什么模型",
   "strategy": "simple",
   "nextNodeIndex": 1,
   "outputs": {
-    "llm-1": "我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 一、信息查询与知识科普\n1. **全领域疑问解答**：覆盖自然科学、人文历史、科技原理、生活常识等全范畴，可解释量子叠加态等物理原理、梳理历史事件的前因后果、拆解日常现象的科学逻辑；\n2. **专业领域基础解读**：能通俗讲解计算机编程入门、金融理财常识、医学健康科普、法律基础概念等专业内容，帮你快速理解专业领域的基础知识点。\n\n### 二、创意内容生成\n1. **文学创作**：可定制故事、诗歌、散文、剧本、小说大纲，支持作品的续写或改编，满足不同风格的文学创作需求；\n2. **实用文书撰写**：能撰写简历求职信、演讲稿、品牌推广文案、活动策划案、工作总结报告等各类实用文书，适配日常工作、学习及生活中的多种文案场景。"
+    "llm-1": "LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.469): 我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 1. 信息查询与知识科普\n\nCase2(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye\nCase3(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye"
   },
-  "lastOutput": "我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 一、信息查询与知识科普\n1. **全领域疑问解答**：覆盖自然科学、人文历史、科技原理、生活常识等全范畴，可解释量子叠加态等物理原理、梳理历史事件的前因后果、拆解日常现象的科学逻辑；\n2. **专业领域基础解读**：能通俗讲解计算机编程入门、金融理财常识、医学健康科普、法律基础概念等专业内容，帮你快速理解专业领域的基础知识点。\n\n### 二、创意内容生成\n1. **文学创作**：可定制故事、诗歌、散文、剧本、小说大纲，支持作品的续写或改编，满足不同风格的文学创作需求；\n2. **实用文书撰写**：能撰写简历求职信、演讲稿、品牌推广文案、活动策划案、工作总结报告等各类实用文书，适配日常工作、学习及生活中的多种文案场景。",
+  "lastOutput": "LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.469): 我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 1. 信息查询与知识科普\n\nCase2(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye\nCase3(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye",
   "toolMetrics": [
     {
       "nodeId": "llm-1",
@@ -13,7 +13,7 @@
       "tool": "llm",
       "success": true,
       "timedOut": false,
-      "latencyMs": 22421,
+      "latencyMs": 2,
       "cost": 1
     }
   ],
@@ -22,7 +22,7 @@
       {
         "id": "llm-1",
         "tool": "llm",
-        "input": "Layer1: Core task\n你有那些skills\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.663): 我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 1. 信息查询与知识科普\n- 覆盖自然科学、人文历史、科技原理、生活常识等全领域疑问解答，比如解释量子叠加态的物理原理、梳理历史事件的前因后果、拆解日常现象的科学逻辑；\n- 专业领域基础解读，如计算机编程入门、金融理财常识、医学健康科普、法律基础概念等。\n\n### 2. 创意内容生成\n- 文学创作：定制故事、诗歌、散文、剧本、小说大纲，甚至续写/改编作品；\n- 实用文\nCase2(sim=0.653): ### 一、具备的核心能力\n1. **信息查询与知识科普**\n   - 全领域疑问解答：覆盖自然科学、人文历史、科技原理、生活常识等范畴，可解释量子叠加态等物理原理、梳理历史事件前因后果、拆解日常现象的科学逻辑；\n   - 专业领域基础解读：能通俗讲解计算机编程入门、金融理财常识、医学健康科普、法律基础概念等专业内容。\n\n2. **创意内容生成**\n   - 文学创作：可定制故事、诗歌、散文、剧本、小说大纲，支持作品的续写或改编；\n  \nCase3(sim=0.649): ### 具备的核心能力：\n1. **信息查询与知识科普**\n   - 全领域疑问解答：覆盖自然科学、人文历史、科技原理、生活常识等范畴，可解释量子叠加态等物理原理、梳理历史事件前因后果、拆解日常现象的科学逻辑；\n   - 专业领域基础解读：能通俗讲解计算机编程入门、金融理财常识、医学健康科普、法律基础概念等专业内容。\n\n2. **创意内容生成**\n   - 文学创作：可定制故事、诗歌、散文、剧本、小说大纲，支持作品的续写或改编；\n   ",
+        "input": "Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.469): 我具备多维度的能力，能在不同场景下为你提供支持，具体包括：\n\n### 1. 信息查询与知识科普\n\nCase2(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye\nCase3(sim=0.650): LLM Response for: Layer1: Core task\n你是什么模型\n\nLayer2: Current node objective\nUse relevant evidence to answer the task directly.\n\nLayer3: Historical summary\nCase1(sim=0.662): LLM Response for: Layer1: Core task\n你是什么模型\n\nLaye",
         "timeout": 60000
       }
     ],
@@ -30,8 +30,8 @@
     "contextCircuit": {
       "triggerCount": 0,
       "degraded": false,
-      "estimatedTokens": 214
+      "estimatedTokens": 213
     }
   },
-  "createdAt": 1772532253815
+  "createdAt": 1772595200541
 }

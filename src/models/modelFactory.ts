@@ -8,6 +8,8 @@ import { OpenAICompatibleEmbedding } from "./openaiCompatibleEmbedding";
 import { OpenAICompatibleLLM } from "./openaiCompatibleLLM";
 import { OpenAICompatibleTokenizer } from "./tokenizer/openaiCompatibleTokenizer";
 import { SimpleTokenizer } from "./tokenizer/simpleTokenizer";
+import { AppError } from "../errors/appError";
+import { incrementCounter } from "../observability/metrics";
 
 let llmSingleton: LLM | null = null;
 let embeddingSingleton: EmbeddingModel | null = null;
@@ -48,6 +50,23 @@ function resolveApiKey(apiKey: string | undefined, apiKeyEnv: string): string | 
   return undefined;
 }
 
+class FallbackLLM implements LLM {
+  constructor(private readonly primary: LLM, private readonly backup: LLM) {}
+
+  async generate(input: import("./baseLLM").LLMGenerateInput): Promise<string> {
+    try {
+      return await this.primary.generate(input);
+    } catch (error) {
+      const appError = error instanceof AppError ? error : null;
+      if (appError && !appError.retriable && appError.code !== "MODEL_UNREACHABLE" && appError.code !== "NETWORK_ERROR") {
+        throw error;
+      }
+      await incrementCounter("llm_fallback_activated_total");
+      return this.backup.generate(input);
+    }
+  }
+}
+
 export function getLLMClient(): LLM {
   if (llmSingleton) {
     return llmSingleton;
@@ -55,12 +74,31 @@ export function getLLMClient(): LLM {
 
   const cfg = getAppConfig().models.llm;
   if (cfg.provider === "openai_compatible" && cfg.baseUrl) {
-    llmSingleton = new OpenAICompatibleLLM({
+    const primary = new OpenAICompatibleLLM({
       baseUrl: cfg.baseUrl,
       model: cfg.model,
       apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
-      timeoutMs: cfg.timeoutMs
+      timeoutMs: cfg.timeoutMs,
+      maxRetries: cfg.maxRetries,
+      retryBaseDelayMs: cfg.retryBaseDelayMs,
+      maxConcurrency: cfg.maxConcurrency
     });
+
+    if (cfg.backupBaseUrl && cfg.backupModel) {
+      const backup = new OpenAICompatibleLLM({
+        baseUrl: cfg.backupBaseUrl,
+        model: cfg.backupModel,
+        apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
+        timeoutMs: cfg.timeoutMs,
+        maxRetries: cfg.maxRetries,
+        retryBaseDelayMs: cfg.retryBaseDelayMs,
+        maxConcurrency: cfg.maxConcurrency
+      });
+      llmSingleton = new FallbackLLM(primary, backup);
+      return llmSingleton;
+    }
+
+    llmSingleton = primary;
     return llmSingleton;
   }
 
@@ -79,7 +117,10 @@ export function getEmbeddingClient(): EmbeddingModel {
       baseUrl: cfg.baseUrl,
       model: cfg.model,
       apiKey: resolveApiKey(cfg.apiKey, cfg.apiKeyEnv),
-      timeoutMs: cfg.timeoutMs
+      timeoutMs: cfg.timeoutMs,
+      maxRetries: cfg.maxRetries,
+      retryBaseDelayMs: cfg.retryBaseDelayMs,
+      maxConcurrency: cfg.maxConcurrency
     });
     return embeddingSingleton;
   }

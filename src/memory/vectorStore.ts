@@ -1,5 +1,5 @@
 import path from "node:path";
-import fs from "node:fs/promises";
+import { loadVersionedData, saveVersionedData } from "../storage/versionedStore";
 
 const VECTOR_PATH = path.resolve(process.cwd(), "storage/vectorMemory.json");
 const VECTOR_BACKUP_PATH = path.resolve(process.cwd(), "storage/vectorMemory.last.json");
@@ -22,24 +22,20 @@ export interface VectorSearchItem extends VectorItem {
   score: number;
 }
 
+const VECTOR_SPEC = {
+  path: VECTOR_PATH,
+  backupPath: VECTOR_BACKUP_PATH,
+  schema: "agentos.vector_memory",
+  version: 1,
+  defaultData: [] as VectorItem[]
+};
+
 export async function readVectorItems(): Promise<VectorItem[]> {
-  try {
-    const raw = await fs.readFile(VECTOR_PATH, "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as VectorItem[]) : [];
-  } catch {
-    return [];
-  }
+  return loadVersionedData(VECTOR_SPEC);
 }
 
 export async function writeVectorItems(items: VectorItem[]): Promise<void> {
-  try {
-    const previous = await fs.readFile(VECTOR_PATH, "utf8");
-    await fs.writeFile(VECTOR_BACKUP_PATH, previous, "utf8");
-  } catch {
-    // ignore backup failures for first write
-  }
-  await fs.writeFile(VECTOR_PATH, JSON.stringify(items, null, 2), "utf8");
+  await saveVersionedData(VECTOR_SPEC, items);
 }
 
 export class VectorStore {

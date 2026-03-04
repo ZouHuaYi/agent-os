@@ -1,6 +1,6 @@
 import path from "node:path";
-import fs from "node:fs/promises";
 import { ToolRunMetric, TaskGraph } from "../types";
+import { getStorageAdapter } from "../storage/adapter";
 
 const CURRENT_PATH = path.resolve(process.cwd(), "storage/executionState.current.json");
 const SAFE_PATH = path.resolve(process.cwd(), "storage/executionState.lastSafe.json");
@@ -17,6 +17,7 @@ export interface ExecutionCheckpoint {
 }
 
 export async function initExecutionState(task: string, strategy: string, graph: TaskGraph): Promise<void> {
+  const adapter = getStorageAdapter();
   const state: ExecutionCheckpoint = {
     task,
     strategy,
@@ -27,17 +28,22 @@ export async function initExecutionState(task: string, strategy: string, graph: 
     graph,
     createdAt: Date.now()
   };
-  await fs.writeFile(CURRENT_PATH, JSON.stringify(state, null, 2), "utf8");
+  await adapter.writeText(CURRENT_PATH, JSON.stringify(state, null, 2));
 }
 
 export async function saveExecutionSafePoint(checkpoint: ExecutionCheckpoint): Promise<void> {
-  await fs.writeFile(CURRENT_PATH, JSON.stringify(checkpoint, null, 2), "utf8");
-  await fs.writeFile(SAFE_PATH, JSON.stringify(checkpoint, null, 2), "utf8");
+  const adapter = getStorageAdapter();
+  await adapter.writeText(CURRENT_PATH, JSON.stringify(checkpoint, null, 2));
+  await adapter.writeText(SAFE_PATH, JSON.stringify(checkpoint, null, 2));
 }
 
 async function load(pathName: string): Promise<ExecutionCheckpoint | null> {
+  const adapter = getStorageAdapter();
   try {
-    const raw = await fs.readFile(pathName, "utf8");
+    const raw = await adapter.readText(pathName);
+    if (raw === null) {
+      return null;
+    }
     return JSON.parse(raw) as ExecutionCheckpoint;
   } catch {
     return null;
@@ -56,10 +62,11 @@ export async function loadLastSafePoint(task: string, strategy: string): Promise
 }
 
 export async function rollbackExecutionStateToSafePoint(): Promise<ExecutionCheckpoint | null> {
+  const adapter = getStorageAdapter();
   const checkpoint = await load(SAFE_PATH);
   if (!checkpoint) {
     return null;
   }
-  await fs.writeFile(CURRENT_PATH, JSON.stringify(checkpoint, null, 2), "utf8");
+  await adapter.writeText(CURRENT_PATH, JSON.stringify(checkpoint, null, 2));
   return checkpoint;
 }
